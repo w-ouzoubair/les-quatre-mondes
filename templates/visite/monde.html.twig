@@ -1,0 +1,93 @@
+{# Page d'un monde, parcours adultes (maquette Figma « Aquarium », 317:4377). Couleurs : palette d'univers du monde. #}
+{% extends 'base_visite.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block title %}{{ monde.titreVisite }}{% endblock %}
+{% block monde_classe %}monde-{{ monde.slug }}{% endblock %}
+
+{% block contenu %}
+<div class="page-monde monde-{{ monde.slug }}">
+    <section class="heros">
+        <div>
+            <p class="fil">{{ picto.monde(monde.slug) }} Monde 0{{ numero }} / 0{{ total }}</p>
+            <h1 class="t-franklin-71 couleur-monde-2">{{ monde.titreVisite }}</h1>
+        </div>
+        <div class="heros-texte">
+            <p class="t-intro">{{ monde.accroche|default(monde.texteVisite) }}</p>
+            <p class="boutons"><a class="btn btn-monde btn-carre" href="{{ path('visite') }}#plan">Voir le plan</a>
+            <a class="btn secondaire btn-carre" href="{{ path('animaux', {monde: monde.slug}) }}">{{ picto.p('animaux') }}Ses animaux</a></p>
+        </div>
+        <div class="heros-photos">
+            {{ include('_photo.html.twig', {dossier: 'mondes', fichier: monde.photo, slug: monde.slug, classe: 'grande', alt: monde.titreVisite}) }}
+            {{ include('_photo.html.twig', {dossier: 'mondes', fichier: monde.photoSecondaire, slug: monde.slug, classe: 'petite'}) }}
+        </div>
+    </section>
+
+    <section class="section bande bande-blanche">
+        <p class="surtitre couleur-monde">01 / Les observations</p>
+        <h2 class="t-franklin-47 couleur-monde-2">À découvrir sur place</h2>
+        <div class="grille-4">
+            {% for o in monde.observations %}
+                <article class="carte-animal-adulte">
+                    {{ include('_photo.html.twig', {dossier: 'observations', fichier: o.photo, slug: monde.slug, alt: o.titre}) }}
+                    <p class="t-micro">{{ '%02d'|format(loop.index) }} · {{ o.repere }}</p>
+                    <h3>{{ o.titre }}</h3>
+                </article>
+            {% else %}
+                {% for a in monde.animaux %}
+                    <a class="carte-animal-adulte" href="{{ path('animaux_fiche', {id: a.id}) }}">
+                        {{ include('_photo.html.twig', {dossier: 'animaux', fichier: a.photo, emoji: a.emoji, slug: monde.slug, alt: a.nom}) }}
+                        <p class="t-micro">{{ '%02d'|format(loop.index) }} · {{ a.visibleEnInterieur ? 'Visible en intérieur' : 'En extérieur' }}</p>
+                        <h3>{{ a.nom }}</h3>
+                    </a>
+                {% endfor %}
+            {% endfor %}
+        </div>
+        {% if monde.observations|length and monde.animaux|length %}
+            <p style="margin-top:var(--e24)"><a class="lien-fleche couleur-monde" href="{{ path('animaux', {monde: monde.slug}) }}">Les {{ monde.animaux|length }} espèces de ce monde</a></p>
+        {% endif %}
+    </section>
+
+    <section class="section bande bande-monde">
+        <div class="savoir">
+            <div>
+                <p class="surtitre">02 / Organiser votre visite</p>
+                <h2 class="t-franklin-47">À savoir avant votre passage</h2>
+            </div>
+            <div class="encart">
+                <ol class="liste-num">
+                    {% for info in monde.listeInfos %}<li>{{ info }}</li>{% else %}<li>{{ monde.texteVisite }}</li>{% endfor %}
+                    {% for act in activites %}<li>{{ act.nom }} : sur réservation, {{ act.reglesLisibles|first|default('tous âges')|lower }}</li>{% endfor %}
+                </ol>
+                <a class="lien-fleche" href="{{ path('visite_activites') }}">Horaires du jour</a>
+            </div>
+        </div>
+    </section>
+
+    {% if monde.faitEtonnant %}
+        <aside class="saviez">
+            {{ picto.monde(monde.slug) }}
+            <div><p class="t-micro">Le saviez-vous ?</p><p>{{ monde.faitEtonnant }}</p></div>
+            <span class="saviez-mascotte" aria-hidden="true">{{ include('_mascotte.html.twig', {m: monde}) }}</span>
+        </aside>
+    {% endif %}
+
+    <section class="section">
+        <p class="surtitre">03 / Poursuivre la visite</p>
+        <h2 class="t-franklin-47 couleur-monde-2">Explorez les autres mondes</h2>
+        <div class="grille-3">
+            {% for m in autres %}
+                <a class="carte-photo monde-{{ m.slug }}" href="{{ path('visite_monde', {slug: m.slug}) }}">
+                    {{ include('_photo.html.twig', {dossier: 'mondes', fichier: m.photo, slug: m.slug, alt: m.titreVisite}) }}
+                    <div class="corps">
+                        <p class="carte-picto">{{ picto.monde(m.slug) }}<span>Monde 0{{ m.ordre + 1 }}</span></p>
+                        <h3>{{ m.titreVisite }}</h3>
+                        <span class="lien-fleche">Découvrir</span>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{{ include('_cta_mobile.html.twig') }}
+{% endblock %}

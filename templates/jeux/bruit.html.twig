@@ -1,0 +1,103 @@
+{# Jeu 1 · Qui fait ce bruit ? (maquettes « Jeu 1 — Question » et « Jeu 1 — Bravo ! »). #}
+{% extends 'jeux/_base.html.twig' %}
+
+{% block title %}Qui fait ce bruit ?{% endblock %}
+{% block theme %}theme-plaine{% endblock %}
+{% block titre_jeu %}Qui fait ce bruit ?{% endblock %}
+
+{% block jeu %}
+<script type="application/json" id="animaux">{{ animaux|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>
+<div class="jeu-progression js-progression" aria-hidden="true"></div>
+
+{# Écran Question #}
+<section class="js-question" aria-live="polite">
+    <button type="button" class="jeu-son js-ecouter" aria-label="Écouter le cri">
+        <span class="jeu-son-bouton" aria-hidden="true">🔊</span>
+        <span class="jeu-onde" aria-hidden="true">{% for i in 1..24 %}<i style="--h: {{ random([30, 50, 70, 90, 60, 40]) }}%"></i>{% endfor %}</span>
+        <span class="jeu-petit">Appuie pour réécouter</span>
+    </button>
+    <div class="jeu-grille js-choix"></div>
+</section>
+
+{# Écran Bravo #}
+<section class="js-bravo" hidden>
+    <div class="jeu-bravo">
+        <p class="jeu-trois-etoiles js-note" aria-label="Note">★★★</p>
+        <div class="js-bravo-vis"></div>
+        <p class="jeu-pastille">Bonne réponse · +10 ★</p>
+        <h2 class="jeu-bravo-titre js-bravo-titre"></h2>
+        <p class="jeu-bravo-texte js-bravo-texte"></p>
+        <button type="button" class="jeu-lien-son js-reecouter">🔊 Écouter encore</button>
+    </div>
+    <button type="button" class="jeu-gros-bouton js-suivant">Animal suivant</button>
+</section>
+
+{# Fin de partie #}
+<section class="js-fin jeu-fin" hidden>
+    <p class="jeu-trois-etoiles">★★★</p>
+    <h2 class="jeu-bravo-titre">Partie terminée !</h2>
+    <p class="jeu-bravo-texte js-fin-texte"></p>
+    <button type="button" class="jeu-gros-bouton" onclick="location.reload()">Rejouer</button>
+    <a class="jeu-gros-bouton contour" href="{{ path('jeux') }}">Autres jeux</a>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% verbatim %}
+(() => {
+  const tous = Q4M.donnees('animaux');
+  const $ = (s) => document.querySelector(s);
+  if (tous.length < 2) { $('.js-question').innerHTML = '<p class="jeu-bravo-texte">Il faut au moins 2 animaux avec un cri : ajoute-les dans le back-office (fiche Animal).</p>'; return; }
+
+  const tours = Q4M.melanger(tous).slice(0, 10);
+  let i = 0, essais = 0, reussis = 0;
+
+  function progression() {
+    $('.js-progression').innerHTML = tours.map((_, k) => `<i class="${k < i ? 'fait' : k === i ? 'encours' : ''}"></i>`).join('');
+  }
+  function question() {
+    const a = tours[i]; essais = 0;
+    progression();
+    $('.js-question').hidden = false; $('.js-bravo').hidden = true;
+    const autres = Q4M.melanger(tous.filter(x => x.id !== a.id)).slice(0, 3);
+    $('.js-choix').innerHTML = Q4M.melanger([a, ...autres]).map(x =>
+      `<button type="button" class="jeu-photo" data-id="${x.id}">${Q4M.visuel(x)}<span>${Q4M.echapper(x.nom)}</span></button>`).join('');
+    document.querySelectorAll('.jeu-photo').forEach(b => b.addEventListener('click', () => repondre(b, a)));
+    ecouter();
+  }
+  function ecouter() {
+    const onde = $('.jeu-onde'); onde.classList.add('joue');
+    Q4M.jouerCri(tours[i], () => onde.classList.remove('joue'));
+    setTimeout(() => onde.classList.remove('joue'), 4000);
+  }
+  function repondre(bouton, a) {
+    if (Number(bouton.dataset.id) !== a.id) {
+      essais++; bouton.classList.add('faux'); bouton.disabled = true;
+      Q4M.parler('Essaie encore !', ecouter);
+      return;
+    }
+    reussis++;
+    Q4M.ajouterEtoiles(10);
+    Q4M.retenir('bruit', a.id);
+    $('.js-note').textContent = '★'.repeat(Math.max(1, 3 - essais)) + '☆'.repeat(Math.min(2, essais));
+    $('.js-bravo-vis').innerHTML = Q4M.visuel(a, 'grand');
+    $('.js-bravo-titre').textContent = `Bravo ! C'est ${Q4M.leNom(a)} !`;
+    $('.js-bravo-texte').textContent = a.fait || '';
+    $('.js-question').hidden = true; $('.js-bravo').hidden = false;
+    Q4M.parler($('.js-bravo-titre').textContent);
+  }
+  $('.js-ecouter').addEventListener('click', ecouter);
+  $('.js-reecouter').addEventListener('click', () => Q4M.jouerCri(tours[i]));
+  $('.js-suivant').addEventListener('click', () => {
+    i++;
+    if (i < tours.length) return question();
+    $('.js-bravo').hidden = true; $('.js-fin').hidden = false;
+    $('.js-progression').innerHTML = '';
+    $('.js-fin-texte').textContent = `Tu as reconnu ${reussis} animaux et gagné ${reussis * 10} étoiles !`;
+  });
+  question();
+})();
+{% endverbatim %}
+</script>
+{% endblock %}

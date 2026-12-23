@@ -1,0 +1,77 @@
+{# Maquette « Mes jeux · Accueil des jeux, mode Explorateur ». #}
+{% extends 'jeux/_base.html.twig' %}
+
+{% macro carte_jeu(url, titre, texte, vignette, compteur, palette) %}
+    <a class="jeu-choix" href="{{ url }}" style="--jeu: var(--{{ palette }}-primaire); --sur-jeu: var(--{{ palette }}-fond)">
+        <div class="jeu-choix-vis" data-animal="{{ vignette|json_encode|e('html_attr') }}"></div>
+        <div class="jeu-choix-texte">
+            <strong>{{ titre }}</strong>
+            <span>{{ texte }}</span>
+            <em class="jeu-compteur">{{ compteur|raw }}</em>
+        </div>
+        <span class="jeu-choix-play" aria-hidden="true">▶</span>
+    </a>
+{% endmacro %}
+
+{% block title %}Mes jeux{% endblock %}
+{% block theme %}theme-accueil{% endblock %}
+
+{% block entete %}
+<header class="jeu-entete jeu-entete-accueil">
+    <div class="jeu-avatar" aria-hidden="true">🦁</div>
+    <div class="jeu-salut">
+        <p class="jeu-salut-nom">Salut, <button type="button" class="js-prenom" aria-label="Changer mon prénom">explorateur</button> !</p>
+        <p class="jeu-salut-niveau">Explorateur niveau <span class="js-niveau">1</span></p>
+    </div>
+    <span class="jeu-etoiles">★ <span class="js-etoiles">0</span></span>
+    <button type="button" class="bouton-theme" aria-label="Basculer le mode clair ou sombre"><span class="soleil" aria-hidden="true">☾</span><span class="lune" aria-hidden="true">☀</span></button>
+</header>
+{% endblock %}
+
+{% block jeu %}
+<h2 class="jeu-question">À quoi on joue ?</h2>
+
+
+<nav class="jeu-liste" aria-label="Les jeux">
+    {{ _self.carte_jeu(path('jeux_bruit'), 'Qui fait ce bruit ?', 'Écoute et trouve l\'animal', vignettes.bruit, '<span class="js-nb-bruit">0</span> / ' ~ nbBruit, 'savane') }}
+    {{ _self.carte_jeu(path('jeux_continent'), 'D\'où je viens ?', 'Devine le pays de l\'animal', vignettes.continent, '<span class="js-nb-continent">0</span> / ' ~ nbContinent, 'plaine') }}
+    {{ _self.carte_jeu(path('jeux_album'), 'Chasse aux cartes', 'Scanne les QR codes du parc', vignettes.cartes, '<span class="js-nb-cartes">0</span> / ' ~ nbCartes ~ ' cartes', 'aquarium') }}
+    {{ _self.carte_jeu(path('jeux_memory'), 'Memory des papillons', 'Ils ne font pas de bruit : retrouve les paires !', vignettes.memory, '<span class="js-memory">Pas encore joué</span>', 'papillon') }}
+</nav>
+
+<nav class="jeu-barre" aria-label="Navigation">
+    <a href="{{ path('jeux') }}" aria-current="page"><span aria-hidden="true">🎮</span>Jeux</a>
+    <a href="{{ path('aventure_carnet') }}"><span aria-hidden="true">🗺️</span>Carnet</a>
+    <a href="{{ path('jeux_album') }}"><span aria-hidden="true">🃏</span>Album</a>
+    <a href="{{ path('accueil') }}"><span aria-hidden="true">🏠</span>Accueil</a>
+</nav>
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% verbatim %}
+(() => {
+  const e = Q4M.lire();
+  document.querySelectorAll('.jeu-choix-vis').forEach(el => {
+    const a = JSON.parse(el.dataset.animal || 'null');
+    if (a) el.innerHTML = Q4M.visuel(a);
+  });
+  const set = (sel, v) => { const el = document.querySelector(sel); if (el) el.textContent = v; };
+  set('.js-nb-bruit', e.bruit.length);
+  set('.js-nb-continent', e.continent.length);
+  set('.js-nb-cartes', e.cartes.length);
+  set('.js-memory', e.memory ? 'Record : ' + e.memory + ' coups' : 'Pas encore joué');
+  set('.js-niveau', Math.floor(e.etoiles / 100) + 1);
+
+  // Le prénom reste dans ce téléphone : il n'est jamais envoyé au parc.
+  const bouton = document.querySelector('.js-prenom');
+  if (e.prenom) bouton.textContent = e.prenom;
+  bouton.addEventListener('click', () => {
+    const p = (prompt('Comment tu t\'appelles ?', e.prenom || '') || '').trim().slice(0, 20);
+    const etat = Q4M.lire(); etat.prenom = p; Q4M.sauver(etat);
+    bouton.textContent = p || 'explorateur';
+  });
+})();
+{% endverbatim %}
+</script>
+{% endblock %}

@@ -1,0 +1,87 @@
+{# « Bonjour Karim » (maquette Figma « Mon compte », 336:1984) : prochaine visite avec QR code, commandes, accès au mode Explorateur. #}
+{% extends 'base_visite.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block title %}Mon compte{% endblock %}
+
+{% block contenu %}
+{{ include('_bandeau.html.twig', {photo: 'uploads/mondes/canopee-panorama.jpg', fil: 'Espace adultes / Mon compte', titre: 'Bonjour ' ~ user.prenom, intro: 'Vos billets, vos séjours et les carnets de vos enfants au même endroit.', classe: 'bandeau-court', alt: 'La serre aux papillons'}) }}
+<nav class="onglets-page" aria-label="Rubriques du compte">
+    <a href="#billets" aria-current="true">Mes billets</a><a href="#commandes">Mes commandes</a><a href="#enfants">Espace enfants</a><a href="{{ path('app_logout') }}">Se déconnecter</a>
+</nav>
+
+<div class="deux-col compte">
+    <div>
+        <section class="encart prochaine" id="billets">
+            {% if prochaine %}
+                {# QR code du billet : il ne contient que le numéro de commande, lu à l'entrée du parc. #}
+                <img class="qr" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=0&data={{ prochaine.commande.numero|url_encode }}" alt="QR code de la commande {{ prochaine.commande.numero }}" width="132" height="132">
+                <div>
+                    <p class="surtitre">Prochaine visite</p>
+                    <h2>{{ prochaine.creneau.debut|date_fr|capitalize }}</h2>
+                    <p class="t-petit">{{ prochaine.creneau.libelle }} · {{ prochaine.creneau.debut|date('G \\h i')|replace({' 00': ''}) }} – {{ prochaine.creneau.fin|date('G \\h i')|replace({' 00': ''}) }}</p>
+                    <p class="t-petit">Commande {{ prochaine.commande.numero }}</p>
+                    <p class="boutons"><a class="btn" href="{{ path('commande_confirmation', {numero: prochaine.commande.numero}) }}">{{ picto.p('billet') }}Voir mes billets</a>
+                        <a class="btn secondaire" href="{{ path('visite_billets') }}">{{ picto.p('calendrier') }}Réserver une autre date</a></p>
+                </div>
+            {% else %}
+                <div class="vide-petit">{{ picto.p('billet', 'picto-grand') }}<div><h2>Aucune visite prévue</h2>
+                    <p class="t-petit">Vos prochains billets payés apparaîtront ici avec leur QR code.</p>
+                    <a class="btn" href="{{ path('visite_billets') }}">Préparer une visite</a></div></div>
+            {% endif %}
+        </section>
+
+        <section class="encart" id="commandes">
+            <h2>Mes commandes</h2>
+            {% if commandes is empty %}
+                <p class="t-petit">Aucune commande pour le moment.</p>
+            {% else %}
+                <div class="table-defile">
+                <table class="liste">
+                    <thead><tr><th>N°</th><th>Objet</th><th class="num">Montant</th><th>Statut</th><th></th></tr></thead>
+                    <tbody>
+                    {% for c in commandes %}
+                        {% set l = c.lignes|first %}
+                        <tr>
+                            <td><a href="{{ path('commande_confirmation', {numero: c.numero}) }}">{{ c.numero }}</a></td>
+                            <td>{{ l ? l.produit.nomComplet : '—' }}{% if l and l.creneau %} · {{ l.creneau.debut|date_fr('court') }}{% endif %}{% if c.lignes|length > 1 %} <span class="t-meta">+ {{ c.lignes|length - 1 }}</span>{% endif %}</td>
+                            <td class="num">{{ c.total|euros }}</td>
+                            <td><span class="etat {{ c.statut == 'payee' ? 'ok' : (c.statut == 'en_attente' ? 'alerte') }}">{{ c.statutLibelle }}</span></td>
+                            <td class="num">
+                                {% if c.statut == 'en_attente' %}
+                                    <a class="lien-action" href="{{ path('commande_paiement', {numero: c.numero}) }}">Payer</a>
+                                    <form method="post" action="{{ path('commande_annuler', {numero: c.numero}) }}" style="display:inline">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('annuler' ~ c.numero) }}">
+                                        <button class="lien-action supprimer" type="submit">Annuler</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+
+    <aside class="espace-enfants" id="enfants">
+        <p class="surtitre">Espace enfants</p>
+        <h2>Passer en mode Explorateur</h2>
+        <p class="t-petit">Ouvrez le carnet de votre enfant : carte des 4 mondes, missions, jeux et tampons, sans compte et sans paiement.</p>
+        <a class="btn btn-orange" href="{{ path('aventure') }}">{{ picto.p('explorateur') }}Ouvrir le carnet</a>
+        <a class="btn secondaire" href="{{ path('aventure') }}">{{ picto.p('jeux') }}Les jeux des 4 mondes</a>
+        <form class="code-parent" method="post" action="{{ path('compte_code_parent') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('code_parent') }}">
+            <label for="code-parent">🔒 Code parent pour quitter l'espace enfants</label>
+            <p class="t-petit">{{ app.user.codeParent ? 'Un code est enregistré.' : 'Aucun code : un calcul d’adulte sera demandé.' }}</p>
+            <div class="code-parent-ligne">
+                <input id="code-parent" name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4 chiffres" autocomplete="off">
+                <button class="btn" type="submit">Enregistrer</button>
+            </div>
+            {% if app.user.codeParent %}<button class="porte-lien" type="submit" name="supprimer" value="1" formnovalidate>Supprimer le code</button>{% endif %}
+        </form>
+        <p class="note">La progression de chaque enfant (tampons, cartes, étoiles) reste sur le téléphone ou la tablette utilisé : aucune donnée enfant n'est envoyée au parc.</p>
+    </aside>
+</div>
+{% endblock %}

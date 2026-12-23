@@ -1,0 +1,57 @@
+{# Point d'entrée commun · maquette Figma « Accueil » (247:2655) : deux intentions, aucune question d'âge.
+   Polices de la maquette : Bricolage Grotesque (titres) et Atkinson Hyperlegible (textes). #}
+{% extends 'base_visite.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block title %}Bienvenue{% endblock %}
+{% block monde_classe %}page-accueil{% endblock %}
+
+{% block contenu %}
+<div class="accueil-tete">
+    <p class="accueil-lieu">Xonrupt-Longemer · Vosges</p>
+    <h1>Bienvenue aux 4 Mondes</h1>
+    <p class="accueil-question">Comment souhaitez-vous vivre l'aventure aujourd'hui ?</p>
+</div>
+
+<div class="accueil-choix">
+    <section class="accueil-carte accueil-visite">
+        <div class="accueil-illu">
+            <span class="accueil-tag">{{ picto.p('billet') }}Mode Visite</span>
+            {# Illustrations du groupe : assets/images/ecureuil-maman.svg et ecureuil-bebe.svg (décoratives, donc alt vide). #}
+            <img src="{{ asset('images/ecureuil-maman.svg') }}" alt="" width="233" height="257">
+        </div>
+        <p class="accueil-pour">Pour les adultes et les familles</p>
+        <h2>Organiser ma journée ou mon séjour</h2>
+        <p>Horaires, tarifs, billetterie, activités et séjours en lodge face aux animaux.</p>
+        <ul class="accueil-liens" role="list">
+            <li><a href="{{ path('visite_billets') }}">{{ picto.p('billet') }}<span><strong>Billets</strong> dès 24 €</span><span class="chevron" aria-hidden="true">›</span></a></li>
+            <li><a href="{{ path('visite_sejours') }}">{{ picto.p('accueil') }}<span><strong>Lodges</strong> face aux enclos</span><span class="chevron" aria-hidden="true">›</span></a></li>
+            <li><a href="{{ path('visite_activites') }}">{{ picto.p('horloge') }}<span><strong>Horaires</strong> &amp; accès</span><span class="chevron" aria-hidden="true">›</span></a></li>
+        </ul>
+        <a class="btn accueil-btn" href="{{ path('visite') }}">Je prépare ma visite <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="accueil-carte accueil-explo">
+        <div class="accueil-illu">
+            <span class="accueil-tag">{{ picto.p('recherche') }}Mode Explorateur</span>
+            <img class="bebe" src="{{ asset('images/ecureuil-bebe.svg') }}" alt="" width="173" height="167">
+        </div>
+        <p class="accueil-pour">Pour les petits explorateurs</p>
+        <h2>Explorer le parc et gagner des badges !</h2>
+        <p class="accueil-grand">Explore les 4 mondes, relève des défis et remplis ton carnet d'explorateur !</p>
+        <ul class="accueil-mondes" role="list">
+            {% for m in mondes %}
+                <li><a class="monde-{{ m.slug }}" href="{{ path('aventure_monde', {slug: m.slug}) }}"><span class="rond">{{ picto.monde(m.slug, '', 'enfant') }}</span>{{ m.nom }}</a></li>
+            {% endfor %}
+        </ul>
+        <a class="btn accueil-aventure" href="{{ path('aventure') }}"><span class="rond-blanc" aria-hidden="true"></span>Je pars à l'aventure</a>
+        <p class="accueil-note">Pas besoin de compte, c'est parti ! Pour ressortir, l'enfant devra demander à un adulte.</p>
+    </section>
+</div>
+
+<p class="accueil-bas">
+    <span>{{ picto.p('calendrier') }}Ouvert toute l'année</span>
+    <span>{{ picto.p('info') }}Xonrupt-Longemer, Vosges</span>
+    <a href="{{ path('boutique') }}">{{ picto.p('feuille') }}Engagements éco-responsables</a>
+</p>
+{% endblock %}

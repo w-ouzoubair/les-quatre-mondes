@@ -1,0 +1,395 @@
+{# Le carnet vivant (axe 5). Page autonome : les textes des mondes viennent de la base via AventureController.
+   Le reste est le prototype jouable, entre verbatim pour que Twig ne touche pas au JavaScript. #}
+{% verbatim %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le carnet vivant</title>
+<meta name="claude:search" content="Expérience interactive pour enfants : un carnet d'explorateur numérique avec quatre mondes animaliers. Chaque monde se joue avec un geste différent : descendre dans un bassin sombre avec une lampe, observer des animaux aux jumelles sans aller trop vite, nourrir une chèvre puis guetter une marmotte en silence, chercher un papillon-feuille camouflé et suivre une métamorphose. Style carnet naturaliste illustré, tampons et diplôme.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Exo:wght@400;500;600;700&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tutoiement, phrases courtes, un geste par monde, jamais de chronomètre.
+   IDEA: un carnet de naturaliste qu'on remplit en imitant la vraie relation à l'animal.
+   PICTURE: chaque monde est une scène plein cadre où le geste est la leçon.
+   COLOUR and TYPE: crème + vert forêt, orange pour l'action, une touche par monde ; Bricolage / Atkinson.
+   LAYOUT: application mobile 480 px max, barre du haut, bulle du guide, scène, action. */
+:root{color-scheme:light;--paper:#FCF6EC;--cream:#F6F4EF;--forest:#1F3D2B;--orange:#C8692E;--orange-d:#A9541F;--aby:#1F4E79;--sen:#46652B;--pla:#8A5410;--can:#1E6B45;--ink:#1F3D2B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#EDE5D6;color:var(--ink);font:18px/1.45 "Exo",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.t{font-family:"Exo",system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.calme *,.calme *::before,.calme *::after{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;background:var(--paper);box-shadow:0 0 0 1px #0001}
+.bar{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;align-items:center;padding:14px 16px 8px}
+.ibtn{width:56px;height:56px;border-radius:50%;border:2px solid #1F3D2B22;background:#fff;display:grid;place-items:center;padding:0}
+.ibtn svg{width:26px;height:26px}
+.ibtn[aria-pressed=true]{background:var(--forest);color:#fff}
+.bar h1{font-size:22px}
+.bar small{display:block;font:700 13px "Exo";opacity:.7}
+.opts{display:flex;gap:8px;justify-content:flex-end;padding:0 16px 6px}
+.chip{min-height:44px;border-radius:999px;border:2px solid #1F3D2B22;background:#fff;padding:0 14px;font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{border-color:var(--forest);background:#E4EEE3}
+main{flex:1;display:flex;flex-direction:column;padding-bottom:16px}
+.guide{display:flex;gap:12px;align-items:flex-start;margin:4px 16px 12px}
+.guide svg{flex:none;width:54px;height:54px}
+.guide p{margin:0;background:#fff;border-radius:20px;border-top-left-radius:6px;padding:12px 16px;font-size:19px;box-shadow:0 2px 0 #1F3D2B14}
+.stage{position:relative;flex:1;min-height:460px;margin:0 16px;border-radius:24px;overflow:hidden;border:3px solid var(--forest)}
+.go{display:flex;align-items:center;justify-content:center;gap:12px;min-height:64px;margin:16px 16px 0;border:0;border-radius:999px;background:var(--orange);color:#fff;font:700 21px "Exo";box-shadow:0 6px 0 var(--orange-d);position:relative}
+.go::after{content:"";position:absolute;inset:6px;border-radius:999px;border:2px dashed #fff8;pointer-events:none}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 var(--orange-d)}
+.go.sec{background:#fff;color:var(--forest);box-shadow:0 6px 0 #1F3D2B33}
+.go.sec::after{border-color:#1F3D2B33}
+.note{font-size:13px;opacity:.7;text-align:center;margin:10px 16px 0}
+</style>
+<div class="app" id="app">
+  <div class="bar">
+    <button class="ibtn" id="back" aria-label="Retour à la carte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div><h1 id="titre">Le carnet vivant</h1><small id="sous">Les Quatre Mondes</small></div>
+    <button class="ibtn" id="ecoute" aria-label="Écouter la consigne"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></button>
+  </div>
+  <div class="opts"><button class="chip" id="calme" aria-pressed="false">Animations réduites</button></div>
+  <main id="vue"></main>
+</div>
+
+<style>
+/* Carte */
+.carte{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 16px}
+.monde{position:relative;border-radius:24px;border:3px solid var(--c);background:#fff;padding:14px 12px 16px;text-align:left;min-height:190px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.monde svg.p{width:64px;height:64px}
+.monde b{font:700 19px "Exo"}
+.monde span{font-size:15px}
+.monde em{font-style:normal;font-size:14px;font-weight:700;color:var(--c);margin-top:auto}
+.monde .brume{position:absolute;inset:0;background:radial-gradient(circle at 85% 15%,#fff9,#fff0 45%),radial-gradient(circle at 90% 85%,#fff8,#fff0 40%);pointer-events:none;animation:brume 6s ease-in-out infinite alternate}
+@keyframes brume{to{transform:translateX(8px)}}
+.monde.fait .brume{display:none}
+.tampon{position:absolute;top:10px;right:10px;width:46px;height:46px;border-radius:50%;background:var(--c);display:grid;place-items:center;transform:rotate(-10deg)}
+.tampon svg{width:28px;height:28px}
+.lecarnet{margin:16px 16px 0}
+</style>
+
+<style>
+/* Abysses */
+.abyss .sc{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain}
+.deep{position:relative;height:2400px;background:linear-gradient(#a9e0ef 0%,#4fa3c9 22%,#1f5f8f 48%,#0c2b4d 72%,#03101f 100%)}
+.deep .bul{position:absolute;border-radius:50%;border:2px solid #fff6;animation:bul 5s linear infinite}
+@keyframes bul{from{transform:translateY(0)}to{transform:translateY(-160px);opacity:0}}
+.ani{position:absolute;border:0;background:none;padding:0;transform:translate(-50%,-50%)}
+.ani svg{display:block;width:100%;height:auto}
+.ani.vu::after{content:"✓";position:absolute;top:-6px;right:-6px;width:30px;height:30px;border-radius:50%;background:var(--orange);color:#fff;font-weight:700;display:grid;place-items:center}
+.noir{position:absolute;inset:0;background:#020812;pointer-events:none;opacity:var(--d,0)}
+.noir.lampe{-webkit-mask-image:radial-gradient(circle 100px at var(--lx,50%) var(--ly,50%),#0000 50%,#000 100%);mask-image:radial-gradient(circle 100px at var(--lx,50%) var(--ly,50%),#0000 50%,#000 100%)}
+.jauge{position:absolute;right:10px;top:12px;bottom:12px;width:44px;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px}
+.jauge i{flex:1;width:10px;border-radius:5px;background:#fff4;position:relative;overflow:hidden}
+.jauge i b{position:absolute;left:0;right:0;top:0;height:var(--p,0%);background:#fff;border-radius:5px}
+.jauge span{font:700 14px "Exo";color:#fff;background:#0007;border-radius:8px;padding:2px 6px;white-space:nowrap}
+.fait-bulle{position:absolute;left:12px;right:64px;bottom:12px;background:#fff;border-radius:18px;padding:12px 14px;font-size:17px;box-shadow:0 6px 18px #0004;display:none}
+.fait-bulle.on{display:block}
+</style>
+
+<style>
+/* Grande Plaine */
+.savane{touch-action:none;cursor:none;background:#f4d9a0}
+.savane>svg.fond{position:absolute;inset:0;width:100%;height:100%}
+.savane .ani{transition:transform .5s,opacity .5s;pointer-events:none}
+.savane .ani.cache{transform:translate(-50%,-20%) scale(.85);opacity:.12}
+.nuit{position:absolute;inset:0;background:#1d1407e6;pointer-events:none;-webkit-mask-image:radial-gradient(circle 62px at calc(var(--bx,50%) - 46px) var(--by,50%),#0000 95%,#000 100%),radial-gradient(circle 62px at calc(var(--bx,50%) + 46px) var(--by,50%),#0000 95%,#000 100%);-webkit-mask-composite:source-in;mask-image:radial-gradient(circle 62px at calc(var(--bx,50%) - 46px) var(--by,50%),#0000 95%,#000 100%),radial-gradient(circle 62px at calc(var(--bx,50%) + 46px) var(--by,50%),#0000 95%,#000 100%);mask-composite:intersect}
+.anneau{position:absolute;width:72px;height:72px;left:var(--bx,50%);top:var(--by,50%);transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}
+.anneau circle{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-dasharray:201;stroke-dashoffset:calc(201 - 201 * var(--q,0))}
+.etat{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.etat span{background:#fffe;border-radius:999px;padding:4px 12px;font-size:15px;font-weight:700}
+.etat span.ok{background:var(--pla);color:#fff}
+.alerte{position:absolute;left:12px;right:12px;bottom:12px;background:var(--orange);color:#fff;border-radius:16px;padding:10px 14px;font-weight:700;font-size:17px;opacity:0;transition:opacity .3s;pointer-events:none}
+.alerte.on{opacity:1}
+</style>
+
+<style>
+/* Sentiers et Canopée */
+.ferme{background:linear-gradient(#cfe8f3 0 45%,#a9cf86 45% 100%);touch-action:none}
+.foin{position:absolute;width:110px;height:84px;left:24px;bottom:40px;border:0;background:none;padding:0;touch-action:none}
+.foin.choisi{outline:3px dashed var(--orange);outline-offset:6px;border-radius:12px}
+.chevre{position:absolute;width:190px;right:14px;bottom:30px;border:0;background:none;padding:0}
+.chevre.mange{animation:miam .25s 6 alternate}
+@keyframes miam{to{transform:rotate(-3deg) translateY(3px)}}
+.montagne{background:linear-gradient(#dde9ef,#bfd3dc 45%,#7f9a6a 45%,#6b8656)}
+.terrier{position:absolute;left:50%;bottom:70px;width:170px;height:150px;transform:translateX(-50%);overflow:hidden}
+.terrier .marmotte{position:absolute;left:15px;width:140px;bottom:-10px;transform:translateY(calc(105% - 105% * var(--m,0)));transition:transform .4s}
+.trou{position:absolute;left:50%;bottom:52px;width:190px;height:44px;transform:translateX(-50%);border-radius:50%;background:#3d2c1c}
+.patience{position:absolute;left:16px;right:16px;bottom:12px;display:flex;justify-content:center;gap:10px}
+.patience i{width:16px;height:16px;border-radius:50%;border:2px solid #fff;background:#fff0}
+.patience i.on{background:#fff}
+.serre{background:radial-gradient(circle at 30% 20%,#2f7d4f,#14492c)}
+.feuilles{position:absolute;inset:10px;display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:1fr;gap:4px}
+.feuilles button{border:0;background:none;padding:0;display:grid;place-items:center}
+.feuilles svg{width:86%;height:86%;transition:transform .3s}
+.feuilles button.non svg{animation:nope .1s 4 alternate}
+@keyframes nope{to{transform:rotate(12deg)}}
+.feuilles button.indice{background:radial-gradient(circle,#fff4,#fff0 70%);border-radius:50%}
+.meta{display:grid;place-items:center;background:linear-gradient(#eaf5e6,#cfe6cf)}
+.cocon{width:230px;height:230px;border-radius:50%;border:0;background:#fff;position:relative;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.cocon svg.s{width:150px;height:150px}
+.cocon svg.r{position:absolute;inset:-10px;width:250px;height:250px;transform:rotate(-90deg);pointer-events:none}
+.cocon svg.r circle{fill:none;stroke:var(--can);stroke-width:10;stroke-linecap:round;stroke-dasharray:741;stroke-dashoffset:calc(741 - 741 * var(--h,0))}
+.etapes{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+.etapes span{opacity:.35}.etapes span.on{opacity:1;color:var(--can)}
+</style>
+
+<style>
+/* Carnet, tampon gagné, diplôme */
+.pages{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 16px}
+.case{border:3px dashed #1F3D2B44;border-radius:22px;min-height:170px;display:grid;place-items:center;text-align:center;padding:12px;background:#fff}
+.case.ok{border-style:solid;border-color:var(--c)}
+.case .tampon{position:static;width:86px;height:86px;margin:0 auto 8px}
+.case .tampon svg{width:48px;height:48px}
+.case b{display:block;font:700 18px "Exo"}
+.case span{font-size:14px}
+.diplome{margin:16px;border-radius:24px;background:#fff;border:3px double var(--forest);padding:20px;text-align:center}
+.diplome h2{font-size:28px;margin-bottom:8px}
+.diplome input{font:700 20px "Exo";text-align:center;width:100%;min-height:52px;border:2px solid #1F3D2B33;border-radius:14px;margin:8px 0;background:var(--paper);color:var(--forest)}
+.fen{position:fixed;inset:0;background:#1F3D2Bb3;display:none;place-items:center;padding:20px;z-index:5}
+.fen.on{display:grid}
+.fen>div{background:var(--paper);border-radius:28px;max-width:420px;width:100%;padding:24px 20px 22px;text-align:center}
+.fen .gros{width:130px;height:130px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;transform:rotate(-12deg);animation:tamp .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes tamp{from{transform:scale(2) rotate(10deg);opacity:0}}
+.fen .gros svg{width:70px;height:70px}
+.fen h2{font-size:30px}
+.fen p{margin:10px 0 0}
+.fen .go{width:100%;margin-inline:0}
+</style>
+
+{% endverbatim %}
+<script>window.Q4M_MONDES = {{ mondes|json_encode|raw }};</script>
+{% verbatim %}<script>
+{
+/* ---- Contenu : en production, ces textes viennent du back-office (entités Monde, Mission, Animal) ---- */
+const MONDES={
+  abysses:{nom:'Les Abysses',c:'#1F4E79',verbe:'Contempler',geste:'Descends au fond du grand bassin',
+    consigne:"Glisse ton doigt vers le haut pour descendre dans le grand bassin. Touche chaque animal que tu croises.",
+    noir:"Il fait tout noir ! Promène ton doigt sur l'écran : c'est ta lampe.",
+    lecon:"Plus on descend, moins il y a de lumière. Chaque étage de l'océan a ses animaux."},
+  plaine:{nom:'La Grande Plaine',c:'#8A5410',verbe:'Observer de loin',geste:'Approche le lion… mais pas trop !',
+    consigne:"Tes jumelles suivent ton doigt. Avance tout doucement et reste sur un animal pour bien l'observer.",
+    lecon:"Un animal sauvage, on ne s'en approche pas. On l'observe de loin, calmement."},
+  sentiers:{nom:'Les Sentiers',c:'#46652B',verbe:'Nourrir et guetter',geste:'Nourris la chèvre, guette la marmotte',
+    consigne:"À la ferme, la chèvre a faim. Fais glisser le foin jusqu'à elle.",
+    guet:"Maintenant, on monte en montagne. Chut… Ne touche plus l'écran et attends.",
+    lecon:"La chèvre est un animal de la ferme : on peut la nourrir. La marmotte est sauvage : on la guette en silence."},
+  canopee:{nom:'La Canopée',c:'#1E6B45',verbe:'Chercher',geste:'Trouve le papillon-feuille caché',
+    consigne:"Un papillon se cache parmi ces feuilles. Il ressemble à une feuille morte. Trouve-le !",
+    meta:"Bravo ! Maintenant, aide une chenille à devenir papillon : appuie longtemps sur le cercle.",
+    lecon:"Le papillon-feuille se camoufle pour ne pas être mangé. Et chaque papillon a d'abord été une chenille."}
+};
+/* Textes venant de la base (back-office), injectés par Twig */
+if(window.Q4M_MONDES){for(const k in window.Q4M_MONDES){MONDES[k]=Object.assign(MONDES[k]||{},window.Q4M_MONDES[k]);}}
+const ABYSSES=[
+  {k:'tortue',nom:'Tortue verte',y:330,x:34,w:150,fait:"Je remonte respirer à la surface, puis je redescends manger des algues."},
+  {k:'clown',nom:'Poisson-clown',y:880,x:62,w:110,fait:"Je me cache dans une anémone. Ses piquants ne me font rien !"},
+  {k:'raie',nom:'Raie',y:1450,x:40,w:170,fait:"Je vole sous l'eau en battant mes grandes nageoires comme des ailes."},
+  {k:'requin',nom:'Requin',y:2150,x:55,w:190,fait:"Je sens les odeurs de très loin dans l'eau. Tu m'as trouvé dans le noir !"}];
+const PLAINE=[{k:'zebre',nom:'Zèbre',x:22,y:56,w:120,att:1100},{k:'elephant',nom:'Éléphant',x:74,y:50,w:170,att:1100},{k:'lion',nom:'Lion',x:48,y:80,w:120,att:1800}];
+
+/* ---- Illustrations façon carnet (trait vert forêt) ---- */
+const S='stroke="#1F3D2B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const ART={
+ ecureuil:`<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="29" fill="#fff" stroke="#C8692E" stroke-width="2"/><path d="M40 50c12-2 16-16 8-24-6-6 2-14 6-10 0-8-12-8-14 2-2 8 6 14 2 22z" fill="#C97A3D"/><ellipse cx="27" cy="40" rx="11" ry="12" fill="#D08544"/><circle cx="27" cy="25" r="11" fill="#D08544"/><path d="M19 17l-3-9 8 6zM33 14l5-8 1 10z" fill="#D08544"/><path d="M14 18c4-9 22-10 27-2z" fill="#46652B"/><circle cx="23" cy="25" r="2.6" fill="#1F3D2B"/><circle cx="31" cy="25" r="2.6" fill="#1F3D2B"/><ellipse cx="27" cy="31" rx="5" ry="3.5" fill="#F6E7CE"/></svg>`,
+ tortue:`<svg viewBox="0 0 200 140"><g ${S}><path d="M58 108c-10 12-24 14-34 10 6-10 18-14 30-14zM138 110c8 12 20 18 32 16-4-10-16-18-28-18zM64 52c-8-12-22-18-34-14 6 10 18 16 30 18zM136 50c8-12 22-18 32-14-6 10-18 16-30 18z" fill="#7FA36B"/><ellipse cx="100" cy="78" rx="56" ry="38" fill="#B98A4E"/><path d="M70 62l30-14 30 14-8 28H78z" fill="#D7B07A"/><ellipse cx="168" cy="72" rx="18" ry="13" fill="#7FA36B"/></g><circle cx="174" cy="68" r="3" fill="#1F3D2B"/></svg>`,
+ clown:`<svg viewBox="0 0 160 100"><g ${S}><path d="M120 50l30-22v44z" fill="#F08A2C"/><ellipse cx="72" cy="50" rx="56" ry="34" fill="#F08A2C"/><path d="M50 18c-6 20-6 44 0 64M86 18c6 20 6 44 0 64" stroke="#fff" stroke-width="9"/><path d="M50 18c-6 20-6 44 0 64M86 18c6 20 6 44 0 64" fill="none"/></g><circle cx="30" cy="44" r="5" fill="#1F3D2B"/></svg>`,
+ raie:`<svg viewBox="0 0 220 140"><g ${S}><path d="M110 30c30 0 80 20 104 50-34 6-60 0-80 6-10 4-14 10-24 10s-14-6-24-10c-20-6-46 0-80-6C30 50 80 30 110 30z" fill="#6E8FA8"/><path d="M110 96c0 14 2 30 6 40" fill="none"/></g><circle cx="98" cy="46" r="3" fill="#1F3D2B"/><circle cx="122" cy="46" r="3" fill="#1F3D2B"/></svg>`,
+ requin:`<svg viewBox="0 0 240 120"><g ${S}><path d="M20 64c40-26 110-36 170-20 14-14 30-24 46-26-8 14-10 30-4 46 6 16 6 26 2 32-16-4-30-14-42-26-58 22-128 18-172-6z" fill="#8DA2B2"/><path d="M110 40l14-32 20 32z" fill="#8DA2B2"/><path d="M60 72c10 4 24 6 38 4" fill="none"/><path d="M90 74l-6 22 20-18z" fill="#8DA2B2"/></g><circle cx="50" cy="58" r="3.5" fill="#1F3D2B"/></svg>`,
+ zebre:`<svg viewBox="0 0 160 130"><g ${S}><path d="M30 60h88l10 50h-10l-6-30H44l-4 30H30z" fill="#fff"/><path d="M118 62l20-40 16 10-10 34z" fill="#fff"/><path d="M50 60v20M66 60v22M82 60v22M98 60v20M128 36l10 6M124 48l12 6" stroke-width="5"/></g><circle cx="146" cy="30" r="2.6" fill="#1F3D2B"/></svg>`,
+ elephant:`<svg viewBox="0 0 200 160"><g ${S}><path d="M30 70c0-30 30-44 70-40 36 4 50 26 46 50l-4 60h-18l-4-34H60l-4 34H38z" fill="#A9A9A2"/><path d="M140 52c22 0 34 14 30 40-4 20-2 34 10 40" fill="none" stroke-width="10" stroke="#1F3D2B"/><path d="M140 52c22 0 34 14 30 40-4 20-2 34 10 40" fill="none" stroke-width="6" stroke="#A9A9A2"/><path d="M110 40c-16 0-26 20-12 40 14 4 30-4 30-22z" fill="#BDBDB5"/></g><circle cx="150" cy="58" r="3" fill="#1F3D2B"/></svg>`,
+ lion:`<svg viewBox="0 0 140 120"><g ${S}><path d="M70 6c10 0 14 8 22 10s16-2 20 6-2 14 4 20 12 8 10 18-12 10-14 18 6 14-2 20-16 0-22 4-8 14-18 14-12-10-18-14-16 2-22-4 2-14-2-20-12-8-10-18 10-12 10-18-6-14 0-20 14-4 20-6 12-10 22-10z" fill="#D9A44E"/><circle cx="70" cy="64" r="32" fill="#F2D29B"/><path d="M62 74h16l-8 9z" fill="#7E4320"/></g><circle cx="58" cy="58" r="4" fill="#1F3D2B"/><circle cx="82" cy="58" r="4" fill="#1F3D2B"/></svg>`,
+ chevre:`<svg viewBox="0 0 200 170"><g ${S}><path d="M40 80h100l6 70h-12l-6-40H62l-6 40H44z" fill="#F6F1E6"/><path d="M136 84l18-46c4-10 22-12 28 0l6 24-14 8z" fill="#F6F1E6"/><path d="M160 34c0-14 6-24 16-28-2 10 0 18 4 24" fill="#B9A58A"/><path d="M180 68l-2 14-8-8z" fill="#B9A58A"/></g><circle cx="168" cy="48" r="3" fill="#1F3D2B"/></svg>`,
+ foin:`<svg viewBox="0 0 110 84"><g ${S}><path d="M8 30h94v44H8z" fill="#E7C66A"/><path d="M20 30l-6-20M34 30l2-24M50 30l-4-22M66 30l6-22M82 30l2-20M96 30l6-16" fill="none" stroke="#B98A2A"/><path d="M8 50h94" fill="none" stroke="#B9473A" stroke-width="5"/></g></svg>`,
+ marmotte:`<svg viewBox="0 0 140 160"><g ${S}><path d="M30 160c-6-50 4-90 40-96s50 40 40 96z" fill="#9C7650"/><circle cx="70" cy="50" r="34" fill="#9C7650"/><circle cx="44" cy="24" r="8" fill="#9C7650"/><circle cx="96" cy="24" r="8" fill="#9C7650"/><ellipse cx="70" cy="62" rx="16" ry="12" fill="#D9BE98"/><path d="M64 74h12v8H64z" fill="#fff"/></g><circle cx="56" cy="44" r="4" fill="#1F3D2B"/><circle cx="84" cy="44" r="4" fill="#1F3D2B"/><ellipse cx="70" cy="56" rx="5" ry="4" fill="#1F3D2B"/></svg>`,
+ feuille:(c,r)=>`<svg viewBox="0 0 60 80" style="transform:rotate(${r}deg)"><path d="M30 4C10 22 6 48 30 76 54 48 50 22 30 4z" fill="${c}" stroke="#0e3a22" stroke-width="2"/><path d="M30 10v62M30 30l-10-8M30 44l12-9M30 56l-12-8" stroke="#0e3a22" stroke-width="1.6" fill="none"/></svg>`,
+ papillonFeuille:(r)=>`<svg viewBox="0 0 60 80" style="transform:rotate(${r}deg)"><path d="M30 4C10 22 6 48 30 76 54 48 50 22 30 4z" fill="#8C6A3E" stroke="#0e3a22" stroke-width="2"/><path d="M30 10v62M30 30l-10-8M30 44l12-9" stroke="#0e3a22" stroke-width="1.6" fill="none"/><path d="M28 6c-4-4-8-4-10-2M32 6c4-4 8-4 10-2" stroke="#0e3a22" stroke-width="1.6" fill="none"/><circle cx="30" cy="9" r="1.6" fill="#0e3a22"/></svg>`,
+ papillonOuvert:`<svg viewBox="0 0 120 90"><g ${S}><path d="M60 45C40 6 6 8 10 34c3 16 24 18 50 11zM60 45c20-39 54-37 50-11-3 16-24 18-50 11z" fill="#2E6FB5"/><path d="M60 45C42 60 20 84 34 86c12 2 22-18 26-41zM60 45c18 15 40 39 26 41-12 2-22-18-26-41z" fill="#2E6FB5"/><path d="M28 30c8-2 16 0 24 8M92 30c-8-2-16 0-24 8" stroke="#E8892A" stroke-width="7" fill="none"/></g><path d="M60 22v46" stroke="#1F3D2B" stroke-width="5" stroke-linecap="round"/></svg>`,
+ oeuf:`<svg viewBox="0 0 150 150"><path d="M20 120c30-20 80-20 110 0" stroke="#46652B" stroke-width="6" fill="none"/><path d="M40 118c20-30 50-40 80-30" fill="#7FA36B" stroke="#1F3D2B" stroke-width="3"/><ellipse cx="78" cy="88" rx="9" ry="11" fill="#F6F1E6" stroke="#1F3D2B" stroke-width="3"/></svg>`,
+ chenille:`<svg viewBox="0 0 150 150"><path d="M20 120c30-20 80-20 110 0" stroke="#46652B" stroke-width="6" fill="none"/><g stroke="#1F3D2B" stroke-width="3" fill="#9BC34B"><circle cx="38" cy="96" r="12"/><circle cx="58" cy="92" r="13"/><circle cx="80" cy="90" r="13"/><circle cx="102" cy="92" r="14" fill="#7FA36B"/></g><circle cx="106" cy="88" r="3" fill="#1F3D2B"/></svg>`,
+ chrysalide:`<svg viewBox="0 0 150 150"><path d="M30 24h90" stroke="#46652B" stroke-width="6"/><path d="M75 26c18 20 22 56 0 90-22-34-18-70 0-90z" fill="#C9B470" stroke="#1F3D2B" stroke-width="3"/><path d="M66 60h18M64 80h22" stroke="#1F3D2B" stroke-width="2"/></svg>`,
+};
+const PICTO={
+ abysses:c=>`<svg viewBox="0 0 32 32" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16c4-6 10-8 16-6 3 1 5 3 6 6-1 3-3 5-6 6-6 2-12 0-16-6z"/><path d="M4 16l-2-4M4 16l-2 4"/><circle cx="21" cy="15" r="1.4" fill="${c}"/></svg>`,
+ sentiers:c=>`<svg viewBox="0 0 32 32" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 26l9-14 5 7 4-5 8 12z"/><path d="M10 15l2 2 2-2"/></svg>`,
+ plaine:c=>`<svg viewBox="0 0 32 32" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"><circle cx="16" cy="17" r="7"/><path d="M16 4v3M6 8l2 2M26 8l-2 2M3 17h3M26 17h3M7 26l2-2M25 26l-2-2"/></svg>`,
+ canopee:c=>`<svg viewBox="0 0 32 32" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10v14"/><path d="M16 14c-2-6-10-8-11-3s5 7 11 5c-6 1-9 5-6 8s6 0 6-6"/><path d="M16 14c2-6 10-8 11-3s-5 7-11 5c6 1 9 5 6 8s-6 0-6-6"/></svg>`};
+const ORDRE=['abysses','sentiers','plaine','canopee'];
+
+/* ---- État (gardé dans ce navigateur si possible) ---- */
+const CLE='q4m-carnet-v1';
+let etat={tampons:{},vus:{},pseudo:''};
+try{const s=JSON.parse(localStorage.getItem(CLE)||'null'); if(s&&s.tampons) etat=Object.assign(etat,s);}catch(e){}
+const sauver=()=>{try{localStorage.setItem(CLE,JSON.stringify(etat));}catch(e){}};
+
+const $=s=>document.querySelector(s), vue=$('#vue'), app=$('#app');
+let parole='', nettoyer=()=>{};
+const guide=t=>{parole=t;return `<div class="guide">${ART.ecureuil}<p id="dit">${t}</p></div>`;};
+const dire=t=>{parole=t;const p=$('#dit');if(p)p.textContent=t;};
+const tete=(t,s)=>{$('#titre').textContent=t;$('#sous').textContent=s;$('#back').style.visibility=location.hash&&location.hash!=='#carte'?'visible':'hidden';};
+
+/* Lecture à voix haute (si le navigateur la propose) */
+$('#ecoute').addEventListener('click',()=>{try{const u=new SpeechSynthesisUtterance(parole);u.lang='fr-FR';u.rate=.95;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){$('#ecoute').disabled=true;}});
+const calme=$('#calme'); const setCalme=v=>{app.classList.toggle('calme',v);calme.setAttribute('aria-pressed',v);};
+setCalme(matchMedia('(prefers-reduced-motion: reduce)').matches);
+calme.addEventListener('click',()=>setCalme(!app.classList.contains('calme')));
+$('#back').addEventListener('click',()=>{location.hash='carte';});
+
+/* Fenêtre « tampon gagné » */
+const fen=document.createElement('div'); fen.className='fen'; document.body.appendChild(fen);
+function gagner(k){
+  etat.tampons[k]=true; sauver(); const m=MONDES[k];
+  const tous=ORDRE.every(x=>etat.tampons[x]);
+  fen.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="ft"><div class="gros" style="background:${m.c}">${PICTO[k]('#fff')}</div><h2 id="ft">Tampon gagné !</h2><p><b>${m.nom}</b> · ${m.verbe}</p><p>${m.lecon}</p><button class="go" id="f1">${tous?'Voir mon diplôme':'Voir mon carnet'}</button><button class="go sec" id="f2">Retour à la carte</button></div>`;
+  fen.classList.add('on'); parole=m.lecon+' Tampon gagné !'; $('#f1').focus();
+  $('#f1').onclick=()=>{fen.classList.remove('on');location.hash='carnet';};
+  $('#f2').onclick=()=>{fen.classList.remove('on');location.hash='carte';};
+}
+
+/* ---------- Carte ---------- */
+function carte(){
+  tete('Où pars-tu explorer ?','Le carnet vivant · Les Quatre Mondes');
+  const n=ORDRE.filter(k=>etat.tampons[k]).length;
+  vue.innerHTML=guide(n?`Tu as ${n} tampon${n>1?'s':''} sur 4. Choisis un monde : le brouillard se lève quand tu l'as exploré.`:"Choisis un monde. Dans chacun, tu vas rencontrer les animaux d'une façon différente.")+
+   `<div class="carte">${ORDRE.map(k=>{const m=MONDES[k],f=etat.tampons[k];return `<button class="monde ${f?'fait':''}" style="--c:${m.c}" onclick="location.hash='${k}'">${PICTO[k](m.c).replace('<svg','<svg class="p"')}<b>${m.nom}</b><span>${m.geste}</span><em>${f?'Tampon gagné ✓':m.verbe}</em>${f?`<div class="tampon">${PICTO[k]('#fff')}</div>`:''}<div class="brume"></div></button>`}).join('')}</div>
+   <button class="go lecarnet" onclick="location.hash='carnet'">Mon carnet · ${n} sur 4</button>`;
+}
+
+/* ---------- Abysses : descendre, puis la lampe ---------- */
+function abysses(){
+  const m=MONDES.abysses; tete(m.nom,'Mission · La descente');
+  vue.innerHTML=guide(m.consigne)+`<div class="stage abyss" id="st"><div class="sc" id="sc"><div class="deep">${
+    Array.from({length:14},(_,i)=>`<span class="bul" style="left:${(i*37)%90+4}%;top:${i*170+60}px;width:${8+i%3*6}px;height:${8+i%3*6}px;animation-delay:${i%5}s"></span>`).join('')}${
+    ABYSSES.map(a=>`<button class="ani ${etat.vus[a.k]?'vu':''}" data-k="${a.k}" style="left:${a.x}%;top:${a.y}px;width:${a.w}px" aria-label="${a.nom}">${ART[a.k]}</button>`).join('')
+  }</div></div><div class="noir" id="noir"></div><div class="jauge"><i><b id="jb"></b></i><span id="jm">0 m</span></div><div class="fait-bulle" id="fb" aria-live="polite"></div></div><p class="note">Profondeurs du grand bassin : de 0 à 30 m.</p>`;
+  const sc=$('#sc'),noir=$('#noir'),st=$('#st'); let dit=false;
+  const maj=()=>{const r=sc.scrollTop/(sc.scrollHeight-sc.clientHeight||1); const d=Math.max(0,(r-.3)/.7)*.94;
+    noir.style.setProperty('--d',d.toFixed(2)); noir.classList.toggle('lampe',r>.6); $('#jb').style.setProperty('--p',(r*100).toFixed(0)+'%'); $('#jm').textContent=Math.round(r*30)+' m';
+    if(r>.6&&!dit){dit=true;dire(m.noir);} };
+  sc.addEventListener('scroll',maj,{passive:true});
+  const lampe=(x,y)=>{const b=st.getBoundingClientRect();noir.style.setProperty('--lx',(x-b.left)+'px');noir.style.setProperty('--ly',(y-b.top)+'px');};
+  st.addEventListener('pointermove',e=>lampe(e.clientX,e.clientY));
+  st.addEventListener('touchmove',e=>{const t=e.touches[0];lampe(t.clientX,t.clientY);},{passive:true});
+  st.addEventListener('pointerdown',e=>lampe(e.clientX,e.clientY));
+  sc.addEventListener('click',e=>{const b=e.target.closest('.ani');if(!b)return;const a=ABYSSES.find(x=>x.k===b.dataset.k);
+    etat.vus[a.k]=true;sauver();b.classList.add('vu');const fb=$('#fb');fb.innerHTML=`<b>${a.nom}</b> : ${a.fait}`;fb.classList.add('on');parole=a.nom+'. '+a.fait;
+    if(ABYSSES.every(x=>etat.vus[x.k])&&!etat.tampons.abysses) setTimeout(()=>gagner('abysses'),1400);});
+  maj();
+}
+
+/* ---------- Grande Plaine : jumelles, la bonne distance ---------- */
+function plaine(){
+  const m=MONDES.plaine; tete(m.nom,'Mission · Aux jumelles');
+  vue.innerHTML=guide(m.consigne)+`<div class="stage savane" id="st" tabindex="0" aria-label="Savane. Utilise les flèches du clavier pour déplacer les jumelles.">
+   <svg class="fond" viewBox="0 0 400 460" preserveAspectRatio="xMidYMid slice"><rect width="400" height="200" fill="#F7E3B5"/><circle cx="320" cy="70" r="34" fill="#F2B84B"/><path d="M0 190c80-20 160-10 240 0s120 0 160-10v280H0z" fill="#E1B96A"/><path d="M0 300c90-14 180 0 400-10v170H0z" fill="#C99A4B"/><g stroke="#1F3D2B" stroke-width="3" fill="#7E8B3A"><path d="M60 186v-60"/><ellipse cx="60" cy="122" rx="46" ry="14"/><path d="M330 196v-50"/><ellipse cx="330" cy="142" rx="38" ry="12"/></g></svg>
+   ${PLAINE.map(a=>`<div class="ani" data-k="${a.k}" style="left:${a.x}%;top:${a.y}%;width:${a.w}px">${ART[a.k]}</div>`).join('')}
+   <svg viewBox="0 0 400 60" preserveAspectRatio="none" style="position:absolute;left:0;right:0;bottom:0;width:100%;height:16%;pointer-events:none"><path d="M0 60V20l10 14 8-26 10 24 12-30 8 28 14-22 10 24 12-28 10 26 14-20 8 22 14-30 10 28 12-24 10 26 14-22 8 24 12-28 10 26 14-22 10 24 12-26 10 24 14-20 8 22 12-28 10 26 14-22 10 24 12-24 8 26V60z" fill="#B98A3A"/></svg>
+   <div class="nuit" id="nuit"></div><svg class="anneau" id="an" viewBox="0 0 72 72"><circle cx="36" cy="36" r="32"/></svg>
+   <div class="etat" id="et"></div><div class="alerte" id="al">Trop vite ! Les animaux se cachent. Avance tout doucement.</div></div><p class="note">Pas de chronomètre : prends ton temps.</p>`;
+  const st=$('#st'),an=$('#an'),et=$('#et'),al=$('#al'); let bx=0,by=0,vit=0,tp=performance.now(),peur=0,cible=null,garde=0,raf;
+  const vus=new Set(PLAINE.filter(a=>etat.vus[a.k]).map(a=>a.k));
+  const affiche=()=>{et.innerHTML=PLAINE.map(a=>`<span class="${vus.has(a.k)?'ok':''}">${vus.has(a.k)?'✓ ':''}${a.nom}</span>`).join('');};
+  const pose=(x,y)=>{bx=x;by=y;st.style.setProperty('--bx',x+'px');st.style.setProperty('--by',y+'px');};
+  const r0=st.getBoundingClientRect(); pose(r0.width/2,r0.height*.35); affiche();
+  const bouge=(x,y)=>{const t=performance.now(),dt=Math.max(16,t-tp),d=Math.hypot(x-bx,y-by);vit=vit*.6+(d/dt)*.4;tp=t;pose(x,y);};
+  st.addEventListener('pointermove',e=>{const b=st.getBoundingClientRect();bouge(e.clientX-b.left,e.clientY-b.top);});
+  st.addEventListener('pointerdown',e=>{const b=st.getBoundingClientRect();pose(e.clientX-b.left,e.clientY-b.top);vit=0;});
+  st.addEventListener('keydown',e=>{const k={ArrowLeft:[-6,0],ArrowRight:[6,0],ArrowUp:[0,-6],ArrowDown:[0,6]}[e.key];if(!k)return;e.preventDefault();bouge(bx+k[0],by+k[1]);});
+  const boucle=t=>{const dt=Math.min(64,t-(boucle.l||t));boucle.l=t;vit*=.92;
+    if(vit>.9){peur=1500;garde=0;}
+    if(peur>0){peur-=dt;}
+    const cache=peur>0; al.classList.toggle('on',cache); st.querySelectorAll('.ani').forEach(n=>n.classList.toggle('cache',cache&&!vus.has(n.dataset.k)));
+    const b=st.getBoundingClientRect(); cible=null;
+    for(const a of PLAINE){const ax=a.x/100*b.width,ay=a.y/100*b.height;if(Math.hypot(ax-bx,ay-by)<64&&!vus.has(a.k)){cible=a;break;}}
+    if(cible&&!cache&&vit<.35){garde+=dt;}else{garde=Math.max(0,garde-dt*2);}
+    const q=cible?Math.min(1,garde/cible.att):0; an.style.setProperty('--q',q.toFixed(3));
+    if(cible&&q>=1){vus.add(cible.k);etat.vus[cible.k]=true;sauver();garde=0;affiche();dire(cible.k==='lion'?"Tu as observé le lion sans le déranger. Bravo !":`Tu observes le ${cible.nom.toLowerCase()}. Continue doucement…`);
+      if(vus.size===PLAINE.length&&!etat.tampons.plaine){gagner('plaine');}}
+    raf=requestAnimationFrame(boucle);};
+  raf=requestAnimationFrame(boucle); nettoyer=()=>cancelAnimationFrame(raf);
+}
+
+/* ---------- Sentiers : nourrir, puis guetter en silence ---------- */
+function sentiers(){
+  const m=MONDES.sentiers; tete(m.nom,'Mission · À la ferme');
+  vue.innerHTML=guide(m.consigne)+`<div class="stage ferme" id="st"><svg viewBox="0 0 400 200" preserveAspectRatio="none" style="position:absolute;left:0;top:30%;width:100%;height:20%"><path d="M0 120h400" stroke="#8A5410" stroke-width="6"/><path d="M20 80v80M120 80v80M220 80v80M320 80v80" stroke="#8A5410" stroke-width="8"/></svg>
+    <button class="foin" id="foin" aria-label="Foin. Touche-le puis touche la chèvre.">${ART.foin}</button><button class="chevre" id="ch" aria-label="Chèvre">${ART.chevre}</button></div><p class="note">Tu peux aussi toucher le foin, puis la chèvre.</p>`;
+  const st=$('#st'),foin=$('#foin'),ch=$('#ch'); let drag=null,choisi=false,fini=false;
+  const nourrir=()=>{if(fini)return;fini=true;foin.style.display='none';ch.classList.add('mange');dire("Miam ! À la ferme, on peut donner du foin aux chèvres, avec les soigneurs.");setTimeout(montagne,2600);};
+  foin.addEventListener('pointerdown',e=>{const b=st.getBoundingClientRect(),f=foin.getBoundingClientRect();drag={dx:e.clientX-f.left,dy:e.clientY-f.top,b,moved:false};foin.setPointerCapture(e.pointerId);});
+  foin.addEventListener('pointermove',e=>{if(!drag)return;drag.moved=true;foin.style.left=(e.clientX-drag.b.left-drag.dx)+'px';foin.style.top=(e.clientY-drag.b.top-drag.dy)+'px';foin.style.bottom='auto';});
+  foin.addEventListener('pointerup',e=>{if(!drag)return;const mv=drag.moved;drag=null;const f=foin.getBoundingClientRect(),c=ch.getBoundingClientRect();
+    if(mv&&Math.hypot((f.left+f.width/2)-(c.left+c.width*.8),(f.top+f.height/2)-(c.top+c.height*.35))<120)nourrir();
+    else if(!mv){choisi=!choisi;foin.classList.toggle('choisi',choisi);if(choisi)dire("Maintenant, touche la chèvre !");}});
+  ch.addEventListener('click',()=>{if(choisi)nourrir();});
+  function montagne(){
+    tete(m.nom,'Mission · Le guet'); vue.innerHTML=guide(m.guet)+`<div class="stage montagne" id="st2"><svg viewBox="0 0 400 300" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><path d="M0 140l80-90 60 60 70-100 90 120 100-60v100H0z" fill="#9AB0BC"/><path d="M210 10l30 40-22-6-20 12z" fill="#fff"/></svg>
+      <div class="trou"></div><div class="terrier" id="ter"><div class="marmotte">${ART.marmotte}</div></div><div class="patience" id="pa">${'<i></i>'.repeat(5)}</div></div><p class="note">Pas de chronomètre : la marmotte sort quand tout est calme.</p>`;
+    const st2=$('#st2'),ter=$('#ter'),pa=[...document.querySelectorAll('#pa i')]; let der=performance.now(),raf,ok=false;
+    const bruit=()=>{const p=parseFloat(ter.style.getPropertyValue('--m')||0);der=performance.now();if(p>.15&&!ok)dire("Oups, elle a eu peur ! Ne touche plus l'écran et attends en silence.");};
+    st2.addEventListener('pointerdown',bruit); window.addEventListener('keydown',bruit);
+    const boucle=t=>{const p=ok?1:Math.max(0,Math.min(1,(t-der-1200)/4000)); ter.style.setProperty('--m',p.toFixed(3)); pa.forEach((i,n)=>i.classList.toggle('on',p>=(n+1)/5));
+      if(p>=1&&!ok){ok=true;dire("La voilà ! En montagne, on guette les animaux sauvages en silence.");etat.vus.marmotte=true;sauver();if(!etat.tampons.sentiers)setTimeout(()=>gagner('sentiers'),1200);}
+      raf=requestAnimationFrame(boucle);};
+    raf=requestAnimationFrame(boucle); nettoyer=()=>{cancelAnimationFrame(raf);window.removeEventListener('keydown',bruit);};
+  }
+}
+
+/* ---------- Canopée : chercher, puis la métamorphose ---------- */
+function canopee(){
+  const m=MONDES.canopee; tete(m.nom,'Mission · Le camouflage');
+  const VERTS=['#2F8A4F','#3E9A5A','#276F40','#4CAF68','#8C6A3E','#A07A44','#356F3C'];
+  let g=7; const rnd=()=>(g=(g*9301+49297)%233280)/233280; const BON=13;
+  vue.innerHTML=guide(m.consigne)+`<div class="stage serre"><div class="feuilles" id="fe">${Array.from({length:25},(_,i)=>{const r=Math.round(rnd()*80-40);return `<button data-i="${i}" aria-label="Feuille ${i+1}">${i===BON?ART.papillonFeuille(r):ART.feuille(VERTS[Math.floor(rnd()*VERTS.length)],r)}</button>`}).join('')}</div></div>
+    <button class="go sec" id="ind">Un indice ?</button>`;
+  let rates=0;
+  $('#fe').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(+b.dataset.i===BON){b.innerHTML=ART.papillonOuvert;dire("Trouvé ! Ses ailes ressemblent à une feuille morte, mais dedans elles sont bleues et orange.");etat.vus.papillon=true;sauver();setTimeout(meta,2600);}
+    else{rates++;b.classList.remove('non');void b.offsetWidth;b.classList.add('non');dire(rates<3?"Celle-ci est une vraie feuille. Regarde bien les feuilles marron…":"Cherche une feuille marron avec deux petites antennes.");}});
+  $('#ind').addEventListener('click',()=>{const b=document.querySelector(`#fe button[data-i="${BON}"]`);b.classList.add('indice');dire("Regarde au milieu, une feuille marron a deux antennes…");});
+  function meta(){
+    tete(m.nom,'Mission · La métamorphose');
+    const E=[['Œuf',ART.oeuf],['Chenille',ART.chenille],['Chrysalide',ART.chrysalide],['Papillon',ART.papillonOuvert]]; let i=0,h=0,appui=false,raf,der;
+    vue.innerHTML=guide(m.meta)+`<div class="stage meta"><button class="cocon" id="co" aria-label="Appuie longtemps pour passer à l'étape suivante"><svg class="r" viewBox="0 0 250 250"><circle cx="125" cy="125" r="118"/></svg><span id="sv"></span></button><div class="etapes" id="ep">${E.map(e=>`<span>${e[0]}</span>`).join('')}</div></div><p class="note">Au clavier : appuie sur Entrée pour avancer.</p>`;
+    const co=$('#co'),sv=$('#sv'),ep=[...document.querySelectorAll('#ep span')];
+    const montre=()=>{sv.innerHTML=E[i][1].replace('<svg','<svg class="s"');ep.forEach((s,n)=>s.classList.toggle('on',n<=i));};
+    const suivant=()=>{if(i>=3)return;i++;h=0;co.style.setProperty('--h',0);montre();
+      dire(['',"Une chenille est sortie de l'œuf. Elle mange des feuilles et grandit. Appuie encore !","La chenille s'est enfermée dans une chrysalide. Patience… Appuie encore !","Un papillon est né ! C'est la métamorphose."][i]);
+      if(i===3&&!etat.tampons.canopee)setTimeout(()=>gagner('canopee'),1800);};
+    co.addEventListener('pointerdown',e=>{appui=true;co.setPointerCapture(e.pointerId);});
+    const lache=()=>{appui=false;}; co.addEventListener('pointerup',lache); co.addEventListener('pointercancel',lache);
+    co.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();suivant();}});
+    const boucle=t=>{const dt=Math.min(64,t-(der||t));der=t;if(i<3){h=appui?Math.min(1,h+dt/1000):Math.max(0,h-dt/600);co.style.setProperty('--h',h.toFixed(3));if(h>=1)suivant();}raf=requestAnimationFrame(boucle);};
+    montre(); raf=requestAnimationFrame(boucle); nettoyer=()=>cancelAnimationFrame(raf);
+  }
+}
+
+/* ---------- Carnet et diplôme ---------- */
+function carnet(){
+  tete('Mon carnet',"Carnet d'explorateur");
+  const n=ORDRE.filter(k=>etat.tampons[k]).length, tous=n===4;
+  vue.innerHTML=guide(tous?"Tu as les 4 tampons ! Écris ton prénom d'explorateur sur ton diplôme.":`Tu as ${n} tampon${n>1?'s':''} sur 4. Il en manque ${4-n} pour ton diplôme.`)+
+   `<div class="pages">${ORDRE.map(k=>{const m=MONDES[k],f=etat.tampons[k];return `<div class="case ${f?'ok':''}" style="--c:${m.c}">${f?`<div><div class="tampon" style="background:${m.c}">${PICTO[k]('#fff')}</div><b>${m.nom}</b><span>${m.verbe}</span></div>`:`<div><b>${m.nom}</b><span>Pas encore de tampon</span></div>`}</div>`}).join('')}</div>`+
+   (tous?`<div class="diplome"><h2>Diplôme d'explorateur des Quatre Mondes</h2><p>Décerné à</p><input id="ps" maxlength="24" placeholder="Ton prénom ou ton pseudo" aria-label="Ton prénom ou ton pseudo"><p>pour avoir contemplé, observé de loin, guetté en silence et cherché sans relâche.</p><p><b>${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</b></p></div>`:'')+
+   `<button class="go sec" id="raz">Recommencer le carnet</button>`;
+  const ps=$('#ps'); if(ps){ps.value=etat.pseudo||'';ps.addEventListener('input',()=>{etat.pseudo=ps.value;sauver();});}
+  $('#raz').addEventListener('click',()=>{etat={tampons:{},vus:{},pseudo:''};sauver();location.hash='carte';});
+}
+
+/* ---------- Routes ---------- */
+const ROUTES={carte,abysses,plaine,sentiers,canopee,carnet};
+const aller=()=>{nettoyer();nettoyer=()=>{};fen.classList.remove('on');const r=(location.hash||'#carte').slice(1);(ROUTES[r]||carte)();window.scrollTo(0,0);};
+window.addEventListener('hashchange',aller); aller();
+}
+</script>
+{% endverbatim %}<a href="{{ path('jeux') }}" style="position:fixed;right:16px;bottom:16px;z-index:50;display:inline-flex;align-items:center;gap:8px;min-height:56px;padding:0 22px;border-radius:999px;background:#C8692E;color:#fff;font:700 18px 'Exo',sans-serif;text-decoration:none;box-shadow:0 5px 0 #8E4519">🎮 Mes jeux</a>{% verbatim %}
+</body>
+</html>
+{% endverbatim %}

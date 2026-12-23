@@ -1,0 +1,23 @@
+{# Les 4 missions de l'explorateur. #}
+{% extends 'base_explorateur.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block title %}Les mondes{% endblock %}
+
+{% block contenu %}
+<p class="fil">Mes missions</p>
+<h1 class="t-titre-page">Choisis ton monde !</h1>
+<p class="t-intro">Quatre missions, quatre tampons à gagner. Par lequel tu commences ?</p>
+<div class="grille-4 section">
+    {% for m in mondes %}
+        <a class="carte-mission monde-{{ m.slug }}" href="{{ path('aventure_monde', {slug: m.slug}) }}">
+            <p class="carte-picto">{{ picto.monde(m.slug) }}<span>Mission 0{{ loop.index }}</span></p>
+            {% set star = m.animaux|first %}
+            <div class="mission-vis">{{ include('_photo.html.twig', {dossier: 'animaux', fichier: star ? star.photo : null, emoji: star ? star.emoji : null, slug: m.slug}) }}</div>
+            <h2>{{ m.nomEnfant|default(m.nom) }}</h2>
+            <p class="t-petit">{{ m.geste }}</p>
+            <span class="lien-fleche">C'est parti !</span>
+        </a>
+    {% endfor %}
+</div>
+{% endblock %}

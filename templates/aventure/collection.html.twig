@@ -1,0 +1,21 @@
+{# Ma collection : 4 gros boutons, un par monde. On touche un monde pour voir sa carte. #}
+{% extends 'base_explorateur.html.twig' %}
+
+{% block title %}Ma collection{% endblock %}
+{% block main_classe %}ecran-plein{% endblock %}
+
+{% block contenu %}
+<div class="ecran-page">
+    <h1 class="em-titre page-titre">Ma collection <small data-cartes>0 / 4 cartes</small></h1>
+    <p class="page-aide">Touche un monde pour voir ta carte.</p>
+    <div class="choix-collection">
+        {% for m in mondes %}
+            <a class="choix-monde monde-{{ m.slug }}" href="{{ path('aventure_collection_monde', {slug: m.slug}) }}" data-carte-monde="{{ m.slug }}">
+                <span class="choix-monde-vis">{{ include('_mascotte.html.twig', {m: m}) }}</span>
+                <span class="choix-monde-nom">{{ m.etiquette|default(m.nom) }}</span>
+                <span class="choix-monde-compte"><span data-compte="{{ m.slug }}">0 / 10</span></span>
+            </a>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

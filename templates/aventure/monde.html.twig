@@ -1,0 +1,37 @@
+{# Un monde, épuré pour l'enfant : la mascotte qui raconte (toucher sa tête), un gros bouton pour continuer,
+   et le chemin des 10 niveaux. La collection et les tampons ont leurs propres pages. #}
+{% extends 'base_explorateur.html.twig' %}
+
+{% block title %}{{ monde.nomEnfant|default(monde.nom) }}{% endblock %}
+{% block monde_classe %}monde-{{ monde.slug }}{% endblock %}
+{% block main_classe %}ecran-plein{% endblock %}
+{% block fond_anime %}{{ include('_fond_anime.html.twig', {fond: {abysses: 'eau', sentiers: 'feuilles', plaine: 'savane', canopee: 'papillons'}[monde.slug]|default('tous')}) }}{% endblock %}
+
+{% block contenu %}
+{% set sons = monde.animaux|filter(a => a.son or a.cri)|map(a => {nom: a.nom, son: a.son ? asset('uploads/sons/' ~ a.son) : null, cri: a.cri}) %}
+<div class="ecran-monde">
+    <section class="em-mascotte">
+        <h1 class="em-titre">{{ monde.nomEnfant|default(monde.nom) }}</h1>
+        <div class="em-tete">
+            <span class="em-cercle" aria-hidden="true"></span>
+            <button type="button" class="tete-qui-parle" data-raconter
+                    data-texte="Moi, c'est {{ monde.mascotteNom|default('ta mascotte') }} ! {{ monde.mascotteInvitation }} {{ monde.secretMascotte }}"
+                    data-sons="{{ sons|json_encode|e('html_attr') }}" aria-label="Touche la tête de {{ monde.mascotteNom|default('la mascotte') }} pour l'écouter">
+                {{ include('_mascotte.html.twig', {m: monde}) }}
+            </button>
+            <p class="bulle bulle-affiche">Touche ma tête !</p>
+        </div>
+        <a class="btn btn-mission em-jouer" href="{{ path('aventure_niveau', {slug: monde.slug, n: 1}) }}" data-prochain-niveau="{{ monde.slug }}">Jouer</a>
+    </section>
+
+    {# Les 10 niveaux en chemin : un numéro, une étoile quand c'est gagné. Rien d'autre. #}
+    <ol class="em-chemin" role="list" aria-label="Les 10 niveaux">
+        {% for j in jeux %}
+            <li style="--i: {{ loop.index0 }}">
+                <a class="pas" href="{{ path('aventure_niveau', {slug: monde.slug, n: loop.index}) }}" data-monde="{{ monde.slug }}" data-niveau="{{ loop.index }}"
+                   aria-label="Niveau {{ loop.index }} : {{ nomsJeux[j] }}"><span class="pas-num">{{ loop.index }}</span><span class="pas-etoiles" data-etoiles>☆☆☆</span></a>
+            </li>
+        {% endfor %}
+    </ol>
+</div>
+{% endblock %}

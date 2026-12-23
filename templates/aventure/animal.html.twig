@@ -1,0 +1,14 @@
+{# Page ouverte par le QR code d'un enclos : même animal, texte Explorateur. #}
+{% extends 'base_explorateur.html.twig' %}
+
+{% block title %}{{ animal.nom }}{% endblock %}
+
+{% block contenu %}
+<article class="carte" style="border:3px solid var(--monde-{{ animal.monde.slug }}, {{ animal.monde.couleur }})">
+    <p class="badge" style="color:var(--monde-{{ animal.monde.slug }}, {{ animal.monde.couleur }})">{{ animal.monde.nom }}</p>
+    <h1>{{ animal.nom }}</h1>
+    <p style="font-size:22px">{{ animal.texteExplorateur }}</p>
+    <a class="btn" href="{{ path('aventure_carnet') }}#{{ animal.monde.slug }}">Continuer ma mission</a>
+    {% if animal.codeCarte %}<a class="btn secondaire" href="{{ path('jeux_scanner') }}" style="margin-top:8px">Une carte est cachée près de moi !</a>{% endif %}
+</article>
+{% endblock %}

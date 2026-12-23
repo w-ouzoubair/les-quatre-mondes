@@ -1,0 +1,86 @@
+{# BO2 · Calendrier des créneaux, et la fenêtre « Créer des créneaux récurrents » par-dessus (maquette Figma). #}
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Créneaux · {{ titreMois }}{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block main %}
+<div class="q4m">
+    <header class="q4m-entete">
+        <div>
+            <h1 class="q4m-titre">Créneaux · {{ titreMois }}</h1>
+            <p class="q4m-muet">Cliquez sur un créneau pour changer sa capacité, ses places enfants ou le fermer.</p>
+        </div>
+        <div class="q4m-actions">
+            <form method="get" action="{{ path('admin_calendrier') }}" class="q4m-filtre">
+                <input type="hidden" name="mois" value="{{ mois|date('Y-m') }}">
+                <label for="activite" class="visually-hidden">Activité</label>
+                <select id="activite" name="activite" onchange="this.form.submit()">
+                    {% for a in activites %}
+                        <option value="{{ a.id }}" {{ activite and a.id == activite.id ? 'selected' }}>{{ a.nom }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            <a class="q4m-btn q4m-btn-contour" href="{{ path('admin_calendrier', {mois: precedent, activite: activite ? activite.id}) }}" aria-label="Mois précédent">←</a>
+            <a class="q4m-btn q4m-btn-contour" href="{{ path('admin_calendrier', {mois: suivant, activite: activite ? activite.id}) }}" aria-label="Mois suivant">→</a>
+            <a class="q4m-btn" href="{{ path('admin_creneaux_recurrents', {mois: mois|date('Y-m'), activite: activite ? activite.id}) }}">+ Nouveaux créneaux</a>
+        </div>
+    </header>
+
+    <p class="q4m-legende">
+        <span class="q4m-pastille"></span> places libres
+        <span class="q4m-pastille presque"></span> plus de 85 %
+        <span class="q4m-pastille complet"></span> complet
+        <span class="q4m-pastille ferme"></span> fermé
+    </p>
+
+    <div class="q4m-calendrier {{ form ? 'q4m-flou' }}" role="grid" aria-label="Calendrier de {{ titreMois }}">
+        {% for j in ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] %}<div class="q4m-cal-jour-nom" role="columnheader">{{ j }}</div>{% endfor %}
+        {% for jour in jours %}
+            <div class="q4m-cal-case {{ not jour.dansLeMois ? 'hors-mois' }} {{ jour.date|date('Y-m-d') == 'now'|date('Y-m-d') ? 'aujourdhui' }}" role="gridcell">
+                <span class="q4m-cal-num">{{ jour.date|date('j') }}</span>
+                {% for x in jour.creneaux %}
+                    {% set c = x.creneau %}
+                    {% set etat = not c.ouvert ? 'ferme' : (c.complet ? 'complet' : (c.presquePlein ? 'presque' : '')) %}
+                    <a class="q4m-creneau {{ etat }}" href="{{ x.modifier }}" title="{{ c }} · {{ c.etat }}">
+                        {{ c.debut|date('H\\hi') }} · {{ c.placesReservees }}/{{ c.capacite }}
+                    </a>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+
+    {% if form %}
+        <div class="q4m-voile"></div>
+        <div class="q4m-fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-recurrents">
+            <h2 class="q4m-h2" id="titre-recurrents">Créer des créneaux récurrents</h2>
+            {% form_theme form 'bootstrap_5_layout.html.twig' %}
+            {{ form_start(form) }}
+                {{ form_errors(form) }}
+                {{ form_row(form.activite) }}
+                <div class="q4m-jours">{{ form_row(form.jours) }}</div>
+                <div class="q4m-ligne">{{ form_row(form.du) }}{{ form_row(form.au) }}{{ form_row(form.heure) }}</div>
+                <div class="q4m-ligne">{{ form_row(form.duree) }}{{ form_row(form.places) }}{{ form_row(form.enfants) }}</div>
+                {{ form_row(form.libelle) }}
+
+                {% if apercu is not empty %}
+                    {% set nouveaux = apercu|filter(a => not a.doublon) %}
+                    <div class="q4m-apercu">
+                        <strong>{{ nouveaux|length }} créneau{{ nouveaux|length > 1 ? 'x' }} {{ nouveaux|length > 1 ? 'seront créés' : 'sera créé' }}</strong>
+                        <p>{% for a in nouveaux|slice(0, 12) %}{{ a.debut|date('d/m') }}{{ not loop.last ? ', ' }}{% endfor %}{% if nouveaux|length > 12 %}…{% endif %}
+                        {% if nouveaux is not empty %} à {{ (nouveaux|first).debut|date('H\\hi') }}{% endif %}</p>
+                        {% set doublons = apercu|length - nouveaux|length %}
+                        {% if doublons %}<p class="q4m-muet">{{ doublons }} existe{{ doublons > 1 ? 'nt' }} déjà : ignoré{{ doublons > 1 ? 's' }}, aucun doublon.</p>{% endif %}
+                    </div>
+                {% endif %}
+
+                <div class="q4m-boutons">
+                    <a class="q4m-btn q4m-btn-contour" href="{{ path('admin_calendrier', {mois: mois|date('Y-m'), activite: activite ? activite.id}) }}">Annuler</a>
+                    {{ form_widget(form.apercu, {attr: {class: 'q4m-btn q4m-btn-contour'}}) }}
+                    {{ form_widget(form.creer, {label: apercu is empty ? 'Créer les créneaux' : 'Créer les ' ~ (apercu|filter(a => not a.doublon)|length) ~ ' créneaux', attr: {class: 'q4m-btn'}}) }}
+                </div>
+            {{ form_end(form) }}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

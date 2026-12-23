@@ -1,0 +1,55 @@
+{# Un niveau : le jeu tourne dans assets/jeux/moteur.js avec les données ci-dessous (animaux du parc, jeu, niveau).
+   Temps limité, points maximum, 1 à 3 étoiles ; gagner ouvre le niveau suivant et dévoile un morceau du monde. #}
+{% extends 'base_explorateur.html.twig' %}
+
+{% block title %}{{ nomJeu }} · niveau {{ n }}{% endblock %}
+{% block monde_classe %}monde-{{ monde.slug }}{% endblock %}
+{% block main_classe %}ecran-plein main-niveau{% endblock %}
+{% block fond_anime %}{% endblock %}
+
+{% block contenu %}
+<div class="niveau-page">
+    <header class="niveau-barre">
+        <a class="niveau-retour" href="{{ path('aventure_monde', {slug: monde.slug}) }}" aria-label="Retour au monde">←</a>
+        <div class="niveau-titre">
+            <p>{{ monde.etiquette|default(monde.nom) }} · niveau {{ n }} / 10</p>
+            <h1>{{ nomJeu }}</h1>
+        </div>
+        <p class="niveau-chrono" aria-live="off"><span aria-hidden="true">⏱</span> <strong data-chrono>--</strong></p>
+        <p class="niveau-score"><span aria-hidden="true">★</span> <strong data-score>0</strong><small> / <span data-max>0</span></small></p>
+    </header>
+    <div class="niveau-temps"><span data-barre-temps></span></div>
+
+    <section class="jeu-zone" id="jeu" aria-live="polite"></section>
+
+    {# Écran de départ #}
+    <div class="ecran" data-ecran="depart">
+        <div class="ecran-carte">
+            <div class="ecran-mascotte">{{ include('_mascotte.html.twig', {m: monde}) }}</div>
+            <p class="t-micro">Niveau {{ n }} / 10</p>
+            <h2>{{ nomJeu }}</h2>
+            <p data-regle></p>
+            <button type="button" class="btn btn-mission" data-commencer>C'est parti !</button>
+        </div>
+    </div>
+    {# Écran de fin #}
+    <div class="ecran" data-ecran="fin" hidden>
+        <div class="ecran-carte">
+            <p class="ecran-etoiles" data-fin-etoiles>☆☆☆</p>
+            <h2 data-fin-titre>Bravo !</h2>
+            <p data-fin-texte></p>
+            <div class="ecran-actions">
+                <button type="button" class="btn secondaire" data-rejouer>Rejouer</button>
+                {% if n < 10 %}
+                    <a class="btn btn-mission" data-suivant href="{{ path('aventure_niveau', {slug: monde.slug, n: n + 1}) }}">Niveau {{ n + 1 }}</a>
+                {% else %}
+                    <a class="btn btn-mission" data-suivant href="{{ path('aventure_collection') }}">Voir ma carte</a>
+                {% endif %}
+                <a class="btn secondaire" href="{{ path('aventure_monde', {slug: monde.slug}) }}">Mon monde</a>
+            </div>
+        </div>
+    </div>
+</div>
+<script id="donnees-jeu" type="application/json">{{ donnees|json_encode|raw }}</script>
+<script src="{{ asset('jeux/moteur.js') }}"></script>
+{% endblock %}

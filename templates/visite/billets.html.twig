@@ -1,0 +1,172 @@
+{# « Réservez vos billets » (maquette Figma 330:1829) : 1. Qui vient ? · 2. Votre formule · 3. Date et créneau,
+   avec le récapitulatif vert collé à droite (en bas sur téléphone). Le prix total reste visible à chaque étape.
+   Sans JavaScript tout marche (boutons « Mettre à jour ») ; avec, les compteurs mettent le total à jour tout de suite. #}
+{% extends 'base_visite.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block title %}Réservez vos billets{% endblock %}
+
+{% block contenu %}
+{{ include('_bandeau.html.twig', {photo: 'uploads/mondes/plaine-panorama.jpg', fil: '<a href="' ~ path('visite') ~ '">Billetterie</a> / Réservation', titre: 'Réservez vos billets', intro: 'Composez votre groupe, choisissez la formule la plus avantageuse puis votre créneau. Le prix total reste visible à chaque étape.', alt: 'La grande savane'}) }}
+{{ include('_etapes.html.twig', {etape: 1}) }}
+
+{% set prixDetail = detail %}
+<form method="post" action="{{ path('visite_billets_ajouter') }}" class="deux-col js-billets"
+      data-adulte="{{ billets[1].prix }}" data-enfant="{{ billets[2].prix }}" data-famille="{{ billets[4].prix }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('billets') }}">
+    <div>
+        <section class="encart">
+            <h2>1. Qui vient ?</h2>
+            {% for champ in [
+                {nom: 'a', titre: 'Adultes', billet: billets[1], valeur: a},
+                {nom: 'e', titre: 'Enfants', billet: billets[2], valeur: e},
+                {nom: 'b', titre: 'Moins de 3 ans', billet: billets[3], valeur: b}
+            ] %}
+                <div class="qui">
+                    <div><strong id="lib-{{ champ.nom }}">{{ champ.titre }}</strong>
+                        <small>{{ champ.billet.prix > 0 ? champ.billet.prix|euros : 'Gratuit' }}{% if champ.billet.critereAge %} · {{ champ.billet.critereAge }}{% endif %}</small></div>
+                    <div class="compteur" data-champ="{{ champ.nom }}">
+                        <button type="button" data-pas="-1" aria-label="Retirer : {{ champ.titre }}">{{ picto.p('moins') }}</button>
+                        <output aria-live="polite" aria-labelledby="lib-{{ champ.nom }}">{{ champ.valeur }}</output>
+                        <button type="button" data-pas="1" aria-label="Ajouter : {{ champ.titre }}">{{ picto.p('plus') }}</button>
+                        <input type="hidden" name="{{ champ.nom }}" value="{{ champ.valeur }}">
+                    </div>
+                </div>
+            {% endfor %}
+            {% if entree and entree.reglesLisibles is not empty %}
+                <p class="t-meta">{{ picto.p('info') }} {{ entree.reglesLisibles|join(' ') }}</p>
+            {% endif %}
+            <noscript><button class="btn secondaire" type="submit" formmethod="get" formaction="{{ path('visite_billets') }}">Mettre à jour</button></noscript>
+        </section>
+
+        <section class="encart">
+            <h2>2. Votre formule</h2>
+            <p class="t-petit">Nous comparons pour vous selon la composition de votre groupe.</p>
+            <div class="formules">
+                <label class="formule">
+                    <input type="radio" name="formule" value="detail" {{ meilleur == 'detail' ? 'checked' }}>
+                    <span><strong>Billets à la journée</strong><span class="prix-formule js-prix-detail">{{ detail|euros }}</span>
+                    <small class="js-detail-texte">{{ a }} adulte{{ a > 1 ? 's' }} × {{ billets[1].prix|euros }} + {{ e }} enfant{{ e > 1 ? 's' }} × {{ billets[2].prix|euros }}</small>
+                    <em class="etat ok js-conseil-detail" {{ meilleur != 'detail' ? 'hidden' }}>Conseillé pour 1 visite</em></span>
+                </label>
+                <label class="formule">
+                    <input type="radio" name="formule" value="famille" {{ meilleur == 'famille' ? 'checked' }} {{ famille is null ? 'disabled' }}>
+                    <span><strong>Billet famille</strong><span class="prix-formule js-prix-famille">{{ (famille ?? billets[4].prix)|euros }}</span>
+                    <small>2 adultes + 2 enfants, le reste au détail</small>
+                    <em class="etat js-conseil-famille">{{ meilleur == 'famille' ? 'Le moins cher' : 'Dès 4 personnes' }}</em></span>
+                </label>
+                {% if pass %}
+                    <div class="formule formule-pass">
+                        <span><strong>{{ pass.nom }}</strong><span class="prix-formule">{{ pass.prix|euros }}</span>
+                        <small>{% if visitesPass %}Rentable dès la {{ visitesPass }}e visite dans l'année{% else %}{{ pass.description }}{% endif %}</small>
+                        <button class="lien-fleche" type="submit" form="form-pass">Ajouter le pass</button></span>
+                    </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="encart" id="date">
+            <h2>3. Date et créneau</h2>
+            <div class="date-creneau">
+                <div class="calendrier-mini">
+                    <div class="cal-tete">
+                        <strong>{{ mois|date_fr('mois')|capitalize }}</strong>
+                        <span>
+                            {% if moisPrecedent %}<button type="submit" formmethod="get" formaction="{{ path('visite_billets') }}#date" name="mois" value="{{ moisPrecedent }}" aria-label="Mois précédent">{{ picto.p('retour') }}</button>{% endif %}
+                            <button type="submit" formmethod="get" formaction="{{ path('visite_billets') }}#date" name="mois" value="{{ moisSuivant }}" aria-label="Mois suivant">{{ picto.p('suivant') }}</button>
+                        </span>
+                    </div>
+                    <div class="cal-grille" role="grid">
+                        {% for j in ['L', 'M', 'M', 'J', 'V', 'S', 'D'] %}<span class="cal-nom" aria-hidden="true">{{ j }}</span>{% endfor %}
+                        {% for jour in jours %}
+                            {% if not jour.dansLeMois %}<span></span>
+                            {% elseif jour.libre %}
+                                <button type="submit" formmethod="get" formaction="{{ path('visite_billets') }}#date" name="date" value="{{ jour.date|date('Y-m-d') }}"
+                                        class="cal-jour {{ jour.date|date('Y-m-d') == date|date('Y-m-d') ? 'choisi' }}"
+                                        aria-label="{{ jour.date|date_fr }}" {{ jour.date|date('Y-m-d') == date|date('Y-m-d') ? 'aria-pressed="true"' }}>{{ jour.date|date('j') }}</button>
+                            {% else %}<span class="cal-jour ferme" aria-hidden="true">{{ jour.date|date('j') }}</span>{% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                <fieldset class="creneaux-liste">
+                    <legend><strong>{{ date|date_fr|capitalize }}</strong></legend>
+                    {% for c in creneaux %}
+                        {% set ok = c.reservable and c.placesRestantes >= (a + e + b) %}
+                        <label class="creneau-choix {{ not ok ? 'indispo' }}">
+                            <input type="radio" name="creneau" value="{{ c.id }}" {{ not ok ? 'disabled' }} {{ loop.first and ok ? 'checked' }} required>
+                            <span><strong>{{ c.libelle }}</strong><small>{{ c.debut|date('G \\h i')|replace({' 00': ''}) }} – {{ c.fin|date('G \\h i')|replace({' 00': ''}) }}</small></span>
+                            <em>{{ ok ? c.placesRestantes ~ ' places' : c.etat|capitalize }}</em>
+                        </label>
+                    {% else %}
+                        <p class="t-petit">Aucun créneau ce jour-là : choisissez un jour en gras dans le calendrier.</p>
+                    {% endfor %}
+                    <p class="t-meta">Les créneaux complets restent visibles mais ne peuvent pas être choisis.</p>
+                </fieldset>
+            </div>
+        </section>
+    </div>
+
+    <aside class="recap" aria-label="Votre visite">
+        <p class="surtitre">Votre visite</p>
+        <h2 class="recap-date">{{ date|date_fr|capitalize }}</h2>
+        <p class="petit js-recap-creneau">{{ creneaux|first ? (creneaux|first).libelle : 'Choisissez un créneau' }}</p>
+        <div class="ligne"><span class="js-l-a">{{ a }} billet{{ a > 1 ? 's' }} adulte</span><span class="js-m-a">{{ (a * billets[1].prix)|euros }}</span></div>
+        <div class="ligne"><span class="js-l-e">{{ e }} billet{{ e > 1 ? 's' }} enfant (3-12 ans)</span><span class="js-m-e">{{ (e * billets[2].prix)|euros }}</span></div>
+        {% if b %}<div class="ligne"><span>{{ b }} moins de 3 ans</span><span>Gratuit</span></div>{% endif %}
+        <div class="total"><span>Total TTC</span><strong class="js-total">{{ (meilleur == 'famille' ? famille : detail)|euros }}</strong></div>
+        <ul>
+            <li>Les 4 mondes, toute la durée du créneau</li>
+            <li>Carnet d'explorateur pour les enfants</li>
+            <li>Échange gratuit jusqu'à la veille</li>
+        </ul>
+        <button class="btn" type="submit" {{ (a + e + b) == 0 or creneaux is empty ? 'disabled' }}>{{ picto.p('panier') }}Ajouter au panier · <span class="js-total-btn">{{ (meilleur == 'famille' ? famille : detail)|euros }}</span></button>
+        <p class="petit">Aucuns frais de service. Le compte est créé au moment de la commande.</p>
+    </aside>
+</form>
+{% if pass %}
+    {# Formulaire séparé (un formulaire ne peut pas en contenir un autre) : le bouton « Ajouter le pass » le vise avec form="form-pass". #}
+    <form id="form-pass" method="post" action="{{ path('panier_ajouter') }}" hidden>
+        <input type="hidden" name="_token" value="{{ csrf_token('panier') }}"><input type="hidden" name="produit" value="{{ pass.id }}">
+    </form>
+{% endif %}
+{% endblock %}
+
+{% block javascripts %}{{ parent() }}
+<script>
+// Compteurs − / + : met à jour le récapitulatif et le meilleur tarif sans recharger la page.
+document.addEventListener('DOMContentLoaded', () => {
+    const f = document.querySelector('.js-billets'); if (!f) return;
+    const prix = { a: +f.dataset.adulte, e: +f.dataset.enfant, fam: +f.dataset.famille };
+    const eur = (c) => (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+    const val = (n) => +f.querySelector(`input[name="${n}"]`).value;
+    function maj() {
+        const a = val('a'), e = val('e'), b = val('b');
+        const detail = a * prix.a + e * prix.e;
+        const famille = a >= 2 && e >= 2 ? prix.fam + (a - 2) * prix.a + (e - 2) * prix.e : null;
+        const radioFam = f.querySelector('input[value="famille"]');
+        radioFam.disabled = famille === null;
+        if (famille === null && radioFam.checked) f.querySelector('input[value="detail"]').checked = true;
+        const choix = f.querySelector('input[name="formule"]:checked')?.value || 'detail';
+        const total = choix === 'famille' && famille !== null ? famille : detail;
+        f.querySelector('.js-prix-detail').textContent = eur(detail);
+        if (famille !== null) f.querySelector('.js-prix-famille').textContent = eur(famille);
+        f.querySelector('.js-detail-texte').textContent = `${a} adulte${a > 1 ? 's' : ''} × ${eur(prix.a)} + ${e} enfant${e > 1 ? 's' : ''} × ${eur(prix.e)}`;
+        f.querySelector('.js-l-a').textContent = `${a} billet${a > 1 ? 's' : ''} adulte`; f.querySelector('.js-m-a').textContent = eur(a * prix.a);
+        f.querySelector('.js-l-e').textContent = `${e} billet${e > 1 ? 's' : ''} enfant (3-12 ans)`; f.querySelector('.js-m-e').textContent = eur(e * prix.e);
+        f.querySelector('.js-total').textContent = eur(total); f.querySelector('.js-total-btn').textContent = eur(total);
+        f.querySelector('.js-conseil-detail').hidden = !(famille === null || detail <= famille);
+        f.querySelector('.js-conseil-famille').textContent = famille !== null && famille < detail ? 'Le moins cher' : 'Dès 4 personnes';
+        f.querySelectorAll('.compteur').forEach(c => { const v = val(c.dataset.champ); c.querySelector('[data-pas="-1"]').disabled = v <= 0; c.querySelector('output').textContent = v; });
+        const btn = f.querySelector('.recap .btn'); if (btn) btn.disabled = a + e + b === 0 || !f.querySelector('input[name="creneau"]');
+    }
+    f.querySelectorAll('.compteur button').forEach(bt => bt.addEventListener('click', () => {
+        const inp = bt.parentElement.querySelector('input'); inp.value = Math.max(0, Math.min(10, +inp.value + +bt.dataset.pas)); maj();
+    }));
+    f.querySelectorAll('input[name="formule"]').forEach(r => r.addEventListener('change', maj));
+    f.querySelectorAll('input[name="creneau"]').forEach(r => r.addEventListener('change', () => {
+        f.querySelector('.js-recap-creneau').textContent = r.closest('label').querySelector('strong').textContent;
+    }));
+    maj();
+});
+</script>
+{% endblock %}

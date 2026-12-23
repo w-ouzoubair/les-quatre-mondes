@@ -1,0 +1,129 @@
+{# Fiche produit de la boutique (maquettes Figma « Boutique · Gourde isotherme » et « Sweat à capuche », ordinateur et mobile). #}
+{% extends 'base_visite.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block title %}{{ produit.nom }}{% endblock %}
+
+{% block contenu %}
+{% set couleurs = produit.listeCouleurs %}
+{% set tailles = produit.listeTailles %}
+<p class="fil"><a href="{{ path('boutique') }}">Boutique</a>{% for part in (produit.categorie|default('Souvenirs'))|split('/') %} / {{ part|trim }}{% endfor %}</p>
+
+<div class="produit">
+    <div class="produit-galerie">
+        {{ include('_photo.html.twig', {dossier: 'produits', fichier: produit.image, emoji: produit.image ? null : '🎁', alt: produit.nom, classe: 'produit-photo js-grande'}) }}
+        {% set galerie = produit.listeGalerie %}
+        {% if galerie %}
+            {# Galerie du back-office : une photo par coloris (« Noir = gourde-noir.jpg ») et des photos d'ambiance. #}
+            <div class="produit-vignettes">
+                {% for g in galerie %}
+                    <button type="button" class="vignette" data-image="{{ asset('uploads/produits/' ~ g.fichier) }}" {% if g.couleur %}data-couleur="{{ g.couleur }}"{% endif %}
+                            aria-label="Voir {{ g.couleur ? 'le coloris ' ~ g.couleur : 'une autre photo' }}">
+                        <img src="{{ asset('uploads/produits/' ~ g.fichier) }}" alt="" loading="lazy">
+                    </button>
+                {% endfor %}
+            </div>
+        {% elseif couleurs %}
+            {# Sans photo par coloris, on montre la teinte. #}
+            <div class="produit-vignettes" aria-hidden="true">{% for c in couleurs %}<span style="--teinte: {{ c.hex }}"></span>{% endfor %}</div>
+        {% endif %}
+    </div>
+
+    <form class="produit-infos" method="post" action="{{ path('panier_ajouter') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('panier') }}">
+        <input type="hidden" name="produit" value="{{ produit.id }}">
+        <h1 class="t-titre-produit">{{ produit.nom }}</h1>
+        <p class="produit-prix">{{ produit.prix|euros }}
+            {% if produit.enStock %}<span class="etat ok">En stock</span>{% else %}<span class="etat alerte">Épuisé</span>{% endif %}</p>
+        <p>{{ produit.description }}</p>
+        {% if produit.listeBadges %}
+            <ul class="badges-produit">{% for b in produit.listeBadges %}<li>{{ picto.p(loop.index == 1 ? 'recycle' : (loop.index == 2 ? 'zero' : 'feuille')) }}{{ b }}</li>{% endfor %}</ul>
+        {% endif %}
+
+        {% if couleurs %}
+            <fieldset class="choix-produit">
+                <legend>Couleur : <strong class="js-couleur">{{ couleurs[0].nom }}</strong></legend>
+                <div class="coloris">
+                    {% for c in couleurs %}
+                        <label><input type="radio" name="couleur" value="{{ c.nom }}" {{ loop.first ? 'checked' }}><i style="background: {{ c.hex }}"></i><span>{{ c.nom }}</span></label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+        {% endif %}
+        {% if tailles %}
+            <fieldset class="choix-produit">
+                <legend>Taille :</legend>
+                <div class="tailles">
+                    {% for t in tailles %}<label><input type="radio" name="taille" value="{{ t }}" {{ loop.first ? 'checked' }}><span>{{ t }}</span></label>{% endfor %}
+                </div>
+            </fieldset>
+        {% endif %}
+
+        <div class="produit-achat">
+            <div class="compteur compteur-boite">
+                <button type="button" data-pas="-1" aria-label="Un de moins">{{ picto.p('moins') }}</button>
+                <input type="number" name="quantite" value="1" min="1" max="20" aria-label="Quantité">
+                <button type="button" data-pas="1" aria-label="Un de plus">{{ picto.p('plus') }}</button>
+            </div>
+            <button class="btn" type="submit" {{ not produit.enStock ? 'disabled' }}>{{ picto.p('panier') }}Ajouter au panier</button>
+        </div>
+        <ul class="avantages avantages-colonne">
+            <li>{{ picto.p('retrait') }}Retrait gratuit au parc (Boutique Souvenirs)</li>
+            <li>{{ picto.p('livraison') }}Livraison éco-responsable sous 3 à 5 jours</li>
+        </ul>
+
+        {% for titre, texte in {'Caractéristiques techniques': produit.caracteristiques, 'Entretien et conseils': produit.entretien, 'Notre engagement': produit.engagement} %}
+            {% if texte %}
+                <details class="accordeon">
+                    <summary>{{ titre }}</summary>
+                    {% set lignes = texte|split("\n") %}
+                    {% if lignes|length > 1 %}<ul>{% for l in lignes|filter(l => l|trim) %}<li>{{ l|trim }}</li>{% endfor %}</ul>{% else %}<p>{{ texte }}</p>{% endif %}
+                </details>
+            {% endif %}
+        {% endfor %}
+    </form>
+</div>
+
+{% if autres %}
+    <section class="section">
+        <h2 class="t-titre-section">Vous aimerez aussi</h2>
+        <div class="grille-produits">
+            {% for p in autres %}
+                <a class="carte-produit" href="{{ path('boutique_produit', {id: p.id}) }}">
+                    {{ include('_photo.html.twig', {dossier: 'produits', fichier: p.image, emoji: p.image ? null : '🎁', alt: p.nom}) }}
+                    <h2>{{ p.nom }}</h2>
+                    <p class="prix-produit">{{ p.prix|euros }}</p>
+                </a>
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}
+{% endblock %}
+
+{% block javascripts %}{{ parent() }}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.compteur-boite button').forEach(b => b.addEventListener('click', () => {
+        const i = b.parentElement.querySelector('input'); i.value = Math.max(1, Math.min(20, (+i.value || 1) + +b.dataset.pas));
+    }));
+    const nom = document.querySelector('.js-couleur');
+    const grande = document.querySelector('.js-grande img');
+    // Une photo de coloris trop petite (vignette de moins de 400 px) ne remplace pas la grande photo : elle serait floue.
+    const montrer = (src, bouton) => {
+        const petite = bouton && bouton.querySelector('img');
+        if (grande && src && (!petite || petite.naturalWidth >= 400)) grande.src = src;
+        document.querySelectorAll('.vignette').forEach(v => v.setAttribute('aria-pressed', String(v === bouton)));
+    };
+    document.querySelectorAll('input[name="couleur"]').forEach(r => r.addEventListener('change', () => {
+        if (nom) nom.textContent = r.value;
+        const v = document.querySelector('.vignette[data-couleur="' + CSS.escape(r.value) + '"]');
+        if (v) montrer(v.dataset.image, v);
+    }));
+    document.querySelectorAll('.vignette').forEach(v => v.addEventListener('click', () => {
+        montrer(v.dataset.image, v);
+        const radio = v.dataset.couleur && document.querySelector('input[name="couleur"][value="' + CSS.escape(v.dataset.couleur) + '"]');
+        if (radio) { radio.checked = true; if (nom) nom.textContent = radio.value; }
+    }));
+});
+</script>
+{% endblock %}

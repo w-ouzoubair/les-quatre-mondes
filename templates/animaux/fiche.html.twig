@@ -1,0 +1,58 @@
+{# Fiche d'un animal : version adultes (où, quand, gabarit) uniquement (la version enfants est /aventure/animal/{id}). #}
+{% extends 'base_visite.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block title %}{{ animal.nom }}{% endblock %}
+{# Toute la page (logo, fond, pied de page) prend les couleurs du monde de l'animal. #}
+{% block monde_classe %}{{ animal.monde ? 'monde-' ~ animal.monde.slug }}{% endblock %}
+
+{% block contenu %}
+{% set m = animal.monde %}
+<div class="page-monde monde-{{ m.slug }}">
+    <p class="fil"><a href="{{ path('animaux') }}">Nos animaux</a> / <a href="{{ path('visite_monde', {slug: m.slug}) }}">{{ m.nom }}</a> / {{ animal.nom }}</p>
+    <div class="fiche">
+        {{ include('_photo.html.twig', {dossier: 'animaux', fichier: animal.photo, emoji: animal.emoji, slug: m.slug, alt: animal.nom, classe: 'fiche-photo'}) }}
+        <div>
+            <p class="carte-picto">{{ picto.monde(m.slug) }}<span>{{ m.nom }}</span></p>
+            <h1 class="t-titre-page couleur-monde">{{ animal.nom }}</h1>
+                <p class="t-intro">{{ animal.texteVisite }}</p>
+            <dl class="infos-animal">
+                <div><dt>{{ picto.p('mondes') }}Où le voir</dt><dd><a class="lien-monde" href="{{ path('visite_monde', {slug: m.slug}) }}">{{ m.nom }}</a>{{ animal.visibleEnInterieur ? ' · visible en intérieur toute l\'année' : ' · en extérieur' }}</dd></div>
+                {% if animal.nourrissage %}<div><dt>{{ picto.p('horloge') }}Nourrissage</dt><dd>{{ animal.nourrissage }}</dd></div>{% endif %}
+                {% if animal.continentNom %}<div><dt>{{ picto.p('mondes') }}Origine</dt><dd>{{ animal.continentNom }}{% if animal.pays %} · {{ animal.pays }}{% endif %}</dd></div>{% endif %}
+                {% if animal.mange %}<div><dt>{{ picto.p('feuille') }}Il mange</dt><dd>{{ animal.mange }}</dd></div>{% endif %}
+                {% if animal.gabarit %}<div><dt>{{ picto.p('info') }}Taille · poids</dt><dd>{{ animal.gabarit }}</dd></div>{% endif %}
+            </dl>
+            <a class="btn btn-monde" href="{{ path('visite_monde', {slug: m.slug}) }}">{{ picto.monde(m.slug) }}Découvrir {{ m.titreVisite|default(m.nom) }}</a>
+            {% if animal.texteExplorateur %}
+                <aside class="saviez">{{ picto.monde(m.slug) }}<div><p class="t-micro">Le saviez-vous ?</p><p>{{ animal.texteExplorateur }}</p></div></aside>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if voisins %}
+        <section class="section">
+            <h2 class="t-titre-section couleur-monde">Ses voisins</h2>
+            <div class="grille-4">
+                {% for a in voisins %}
+                    <a class="carte-animal-adulte" href="{{ path('animaux_fiche', {id: a.id}) }}">
+                        {{ include('_photo.html.twig', {dossier: 'animaux', fichier: a.photo, emoji: a.emoji, slug: m.slug, alt: a.nom}) }}
+                        <h3>{{ a.nom }}</h3>
+                    </a>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+</div>
+{{ include('_cta_mobile.html.twig') }}
+{% endblock %}
+
+{% block javascripts %}{{ parent() }}
+<script>
+document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('.js-lire').forEach(b => b.addEventListener('click', () => {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(b.dataset.texte); u.lang = 'fr-FR'; u.rate = .9; speechSynthesis.speak(u);
+})));
+</script>
+{% endblock %}

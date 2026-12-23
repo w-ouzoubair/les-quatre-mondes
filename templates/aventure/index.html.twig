@@ -1,0 +1,69 @@
+{# Accueil des enfants · maquette Figma « V2 · Carnet » (469:1055).
+   Titres en Lilita One, mascottes dessinées par le groupe (templates/mascottes/*.svg.twig), couleurs des palettes d'univers. #}
+{% extends 'base_explorateur.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block title %}Quatre mondes, quatre missions !{% endblock %}
+{% block main_classe %}page-carnet-v2{% endblock %}
+
+{% block contenu %}
+<section class="v2-heros bande">
+    <span class="v2-rond v2-rond-soleil" aria-hidden="true"></span>
+    <span class="v2-rond v2-rond-vert" aria-hidden="true"></span>
+    <span class="v2-rond v2-rond-rose" aria-hidden="true"></span>
+    <p class="v2-pilule">Le carnet des petits explorateurs</p>
+    <h1 class="t-lilita-91">Quatre mondes,<br>quatre missions !</h1>
+    <p class="v2-intro">Choisis où tu veux partir, relève ton défi et collectionne les tampons des animaux.</p>
+    <ul class="v2-portes" role="list">
+        {% for m in mondes %}
+            <li class="monde-{{ m.slug }}">
+                <a href="{{ path('aventure_monde', {slug: m.slug}) }}" class="v2-porte">
+                    <span class="v2-mascotte" aria-hidden="true">
+                        <span class="etincelle e1">✦</span><span class="etincelle e2">✦</span>
+                        {{ include('mascottes/' ~ m.slug ~ '.svg.twig', ignore_missing = true) }}
+                    </span>
+                    <span class="v2-etiquette">{{ m.etiquette|default(m.nom) }} <span aria-hidden="true">↗</span></span>
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+    <p class="v2-indice"><span aria-hidden="true">↓</span> Passe une porte pour commencer</p>
+</section>
+
+<section class="section" id="missions">
+    <p class="surtitre">Les missions du carnet</p>
+    <h2 class="t-lilita-39">Choisis ton premier monde</h2>
+    <div class="grille-4 cartes-missions">
+        {% for m in mondes %}
+            <a class="carte-mission-v2 monde-{{ m.slug }}" href="{{ path('aventure_monde', {slug: m.slug}) }}">
+                <p class="carte-picto">{{ picto.monde(m.slug) }}<span>Mission {{ '%02d'|format(loop.index) }}</span></p>
+                <span class="mission-illu" aria-hidden="true">{{ include('mascottes/' ~ m.slug ~ '.svg.twig', ignore_missing = true) }}</span>
+                <h3>{{ m.nomEnfant|default(m.nom) }}</h3>
+                <p class="t-petit">{{ m.geste }}</p>
+                <span class="lien-fleche">C'est parti !</span>
+            </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section bande v2-mode-emploi">
+    <p class="surtitre">Ton carnet, mode d'emploi</p>
+    <h2 class="t-lilita-39">À toi de jouer !</h2>
+    <ol class="grille-3 v2-etapes" role="list">
+        <li><span class="t-micro">01 / 03</span><h3>Choisis un monde</h3><p>Commence par celui qui te donne le plus envie.</p></li>
+        <li><span class="t-micro">02 / 03</span><h3>Relève ton défi</h3><p>Regarde autour de toi et cherche les indices.</p></li>
+        <li><span class="t-micro">03 / 03</span><h3>Garde ton tampon</h3><p>Complète ton carnet, un défi après l'autre.</p></li>
+    </ol>
+</section>
+
+<section class="section">
+    <div class="titre-groupe"><div>
+        <p class="surtitre">Mes jeux · Tous les mondes</p>
+        <h2 class="t-lilita-39">À quoi on joue ?</h2>
+        <p>Retrouve les trois jeux de ton carnet, quel que soit le monde que tu explores.</p></div>
+        <a class="lien-fleche" href="{{ path('jeux') }}">Tous mes jeux</a>
+    </div>
+    {{ include('aventure/_jeux.html.twig') }}
+    <p style="margin-top:var(--e32)"><a class="btn" href="{{ path('aventure_carnet') }}">{{ picto.p('explorateur') }}Ouvrir mon carnet et mes tampons</a></p>
+</section>
+{% endblock %}

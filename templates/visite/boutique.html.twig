@@ -1,0 +1,30 @@
+{% extends 'base_visite.html.twig' %}
+
+{% block title %}Pass et boutique{% endblock %}
+
+{% block contenu %}
+<h1>Pass annuels</h1>
+<p>Une part de chaque pass annuel est reversée à des programmes de conservation.</p>
+<div class="grille" style="margin:24px 0 40px">
+    {% for p in pass %}
+        <article class="carte">
+            <h2>{{ p.nom }}</h2>
+            <p class="prix">{{ p.prix|euros }}</p>
+            <p class="muet">{{ p.description }}</p>
+            {% include '_ajout_panier.html.twig' with {produit: p} %}
+        </article>
+    {% endfor %}
+</div>
+
+<h1>Boutique</h1>
+<div class="grille" style="margin-top:24px">
+    {% for p in articles %}
+        <article class="carte">
+            <h2>{{ p.nom }}</h2>
+            <p class="prix">{{ p.prix|euros }}</p>
+            {% if p.description %}<p class="muet">{{ p.description }}</p>{% endif %}
+            {% include '_ajout_panier.html.twig' with {produit: p} %}
+        </article>
+    {% endfor %}
+</div>
+{% endblock %}

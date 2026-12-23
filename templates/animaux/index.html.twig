@@ -1,0 +1,48 @@
+{# « Nos animaux » : toutes les espèces, rangées par monde. Version adultes uniquement (les enfants ont leurs pages dans /aventure/animaux). #}
+{% extends 'base_visite.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block title %}Nos animaux{% endblock %}
+{# Filtré sur un monde : la page prend ses couleurs. #}
+{% block monde_classe %}{{ filtre ? 'monde-' ~ filtre }}{% endblock %}
+
+{% block contenu %}
+{{ include('_bandeau.html.twig', {photo: 'uploads/observations/suricates.jpg', fil: '<a href="' ~ path('visite') ~ '">Les 4 mondes</a> / Nos animaux', titre: 'Nos animaux', intro: total ~ ' espèces à rencontrer dans les quatre mondes. Touchez un animal pour tout savoir : où le voir, quand il mange, et ce qui le rend unique.', alt: 'Suricates'}) }}
+
+<div class="barre-filtres">
+    <nav class="puces" aria-label="Filtrer par monde">
+        <a href="{{ path('animaux') }}" {{ not filtre ? 'aria-current="true"' }}>Tous</a>
+        {% for m in mondes %}
+            <a class="monde-{{ m.slug }}" href="{{ path('animaux', {monde: m.slug}) }}" {{ filtre == m.slug ? 'aria-current="true"' }}>{{ picto.monde(m.slug) }}{{ m.titreVisite }}</a>
+        {% endfor %}
+    </nav>
+</div>
+
+{% for g in groupes %}
+    <section class="section monde-{{ g.monde.slug }}">
+        {% if g.monde.photo %}<div class="groupe-photo"><img src="{{ asset('uploads/mondes/' ~ g.monde.photo) }}" alt="" loading="lazy"></div>{% endif %}
+        <div class="titre-groupe">
+            {{ picto.monde(g.monde.slug) }}
+            <h2 class="t-titre-section couleur-monde">{{ g.monde.titreVisite }}</h2>
+            <a class="lien-fleche" href="{{ path('visite_monde', {slug: g.monde.slug}) }}">Le monde</a>
+        </div>
+        <div class="grille-4">
+            {% for a in g.animaux %}
+                <a class="carte-animal-adulte" href="{{ path('animaux_fiche', {id: a.id}) }}">
+                    {{ include('_photo.html.twig', {dossier: 'animaux', fichier: a.photo, emoji: a.emoji, slug: g.monde.slug, alt: a.nom}) }}
+                    <h3>{{ a.nom }}</h3>
+                    <p class="t-petit">{{ a.texteVisite|court(90) }}</p>
+                    <p class="etiquettes">
+                        {% if a.continentNom %}<span class="etat">{{ a.continentNom }}</span>{% endif %}
+                        {% if a.nourrissage %}<span class="etat ok">Repas {{ a.nourrissage }}</span>{% endif %}
+                        {% if a.visibleEnInterieur %}<span class="etat">Intérieur</span>{% endif %}
+                    </p>
+                </a>
+            {% endfor %}
+        </div>
+    </section>
+{% else %}
+    <p>Aucun animal pour ce filtre.</p>
+{% endfor %}
+{{ include('_cta_mobile.html.twig') }}
+{% endblock %}

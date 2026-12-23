@@ -1,0 +1,4 @@
+# Routes générées automatiquement par EasyAdmin (tableau de bord et CRUD sous /admin).
+easyadmin:
+    resource: .
+    type: easyadmin.routes

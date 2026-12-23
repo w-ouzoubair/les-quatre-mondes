@@ -1,0 +1,85 @@
+{# Memory des papillons : les papillons ne font pas de bruit, alors on retrouve les paires. Monde de la Canopée. #}
+{% extends 'jeux/_base.html.twig' %}
+
+{% block title %}Memory des papillons{% endblock %}
+{% block theme %}theme-papillon{% endblock %}
+{% block titre_jeu %}Memory des papillons{% endblock %}
+
+{% block jeu %}
+<script type="application/json" id="animaux">{{ animaux|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>
+<p class="memory-consigne">Retourne deux cartes. Si ce sont les mêmes papillons, tu gagnes la paire !</p>
+<div class="memory-compteurs" aria-live="polite">
+    <span>Coups : <strong class="js-coups">0</strong></span>
+    <span>Paires : <strong class="js-paires">0</strong> / <span class="js-total">0</span></span>
+</div>
+<div class="memory-grille js-grille"></div>
+<p class="memory-info js-info" aria-live="polite"></p>
+
+<section class="js-fin jeu-fin" hidden>
+    <p class="jeu-trois-etoiles js-note">★★★</p>
+    <h2 class="jeu-bravo-titre">Toutes les paires !</h2>
+    <p class="jeu-bravo-texte js-fin-texte"></p>
+    <button type="button" class="jeu-gros-bouton" onclick="location.reload()">Rejouer</button>
+    <a class="jeu-gros-bouton contour" href="{{ path('jeux') }}">Autres jeux</a>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% verbatim %}
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const especes = Q4M.melanger(Q4M.donnees('animaux')).slice(0, 6);
+  if (especes.length < 2) { $('.js-grille').innerHTML = '<p>Coche « Dans le memory » sur au moins 2 papillons dans le back-office.</p>'; return; }
+
+  const cartes = Q4M.melanger([...especes, ...especes]);
+  let ouvertes = [], coups = 0, paires = 0, bloque = false;
+  $('.js-total').textContent = especes.length;
+  $('.js-grille').style.setProperty('--colonnes-memory', cartes.length > 8 ? 4 : 3);
+  $('.js-grille').innerHTML = cartes.map((a, k) => `
+    <button type="button" class="memory-carte" data-k="${k}" aria-label="Carte ${k + 1}, face cachée">
+      <span class="memory-dos" aria-hidden="true">🌿</span>
+      <span class="memory-face">${Q4M.visuel(a)}<small>${Q4M.echapper(a.nom)}</small></span>
+    </button>`).join('');
+
+  document.querySelectorAll('.memory-carte').forEach(b => b.addEventListener('click', () => {
+    if (bloque || b.classList.contains('ouverte')) return;
+    const a = cartes[b.dataset.k];
+    b.classList.add('ouverte'); b.setAttribute('aria-label', a.nom);
+    ouvertes.push(b);
+    if (ouvertes.length < 2) return;
+
+    coups++; $('.js-coups').textContent = coups;
+    const [x, y] = ouvertes; ouvertes = [];
+    if (cartes[x.dataset.k].id === cartes[y.dataset.k].id) {
+      paires++; $('.js-paires').textContent = paires;
+      x.classList.add('trouvee'); y.classList.add('trouvee');
+      $('.js-info').textContent = `${a.nom} : ${a.fait || ''}`;
+      Q4M.parler(`Bravo ! ${Q4M.leNom(a)}.`);
+      if (paires === especes.length) setTimeout(fin, 900);
+    } else {
+      bloque = true;
+      setTimeout(() => {
+        [x, y].forEach(c => { c.classList.remove('ouverte'); c.setAttribute('aria-label', 'Carte face cachée'); });
+        bloque = false;
+      }, 1000);
+    }
+  }));
+
+  function fin() {
+    const parfait = especes.length;
+    const note = coups <= parfait + 2 ? 3 : coups <= parfait * 2 ? 2 : 1;
+    const gain = 10 * note;
+    Q4M.ajouterEtoiles(gain);
+    const e = Q4M.lire();
+    const record = !e.memory || coups < e.memory;
+    if (record) { e.memory = coups; Q4M.sauver(e); }
+    $('.js-note').textContent = '★'.repeat(note) + '☆'.repeat(3 - note);
+    $('.js-fin-texte').textContent = `En ${coups} coups${record ? ' : c\'est ton record !' : '.'} +${gain} ★`;
+    $('.js-fin').hidden = false;
+    $('.js-fin').scrollIntoView({ behavior: 'smooth' });
+  }
+})();
+{% endverbatim %}
+</script>
+{% endblock %}

@@ -1,0 +1,3 @@
+{# Mascotte d'un monde : l'illustration des affiches enfants (Tessa, Malo, Nino, Marilys) si elle est enregistrée,
+   sinon le dessin vectoriel de secours. Variables : m (Monde), classe. #}
+{% if m.mascotteImage %}<img class="mascotte {{ classe|default('') }}" src="{{ asset('uploads/mascottes/' ~ m.mascotteImage) }}" alt="" loading="lazy">{% else %}{{ include('mascottes/' ~ m.slug ~ '.svg.twig', ignore_missing = true) }}{% endif %}

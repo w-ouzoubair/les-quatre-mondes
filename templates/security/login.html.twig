@@ -1,0 +1,15 @@
+{% extends 'base_visite.html.twig' %}
+
+{% block title %}Connexion{% endblock %}
+
+{% block contenu %}
+<h1>Retrouver mes billets</h1>
+<form method="post" class="carte" style="max-width:480px">
+    {% if error %}<div class="flash erreur">{{ error.messageKey|trans(error.messageData, 'security') }}</div>{% endif %}
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+    <div class="champ"><label for="username">E-mail</label><input id="username" type="email" name="_username" value="{{ last_username }}" required autofocus autocomplete="email"></div>
+    <div class="champ"><label for="password">Mot de passe</label><input id="password" type="password" name="_password" required autocomplete="current-password"></div>
+    <button class="btn" type="submit">Se connecter</button>
+    <p class="muet">Pas encore de compte ? Il sera créé au moment de votre première commande.</p>
+</form>
+{% endblock %}

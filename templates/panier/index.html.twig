@@ -1,0 +1,101 @@
+{# « Votre panier » (maquette Figma 336:1849) : articles à gauche, récapitulatif vert à droite, suggestions en dessous. #}
+{% extends 'base_visite.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block title %}Panier{% endblock %}
+
+{% block contenu %}
+{{ include('_bandeau.html.twig', {photo: 'uploads/mondes/sentiers-panorama.jpg', fil: 'Billetterie / Panier', titre: 'Votre panier', intro: 'Billets, séjours et souvenirs réunis dans une seule commande. Vérifiez tout avant de payer.', classe: 'bandeau-court', alt: 'La ferme des montagnes'}) }}
+{{ include('_etapes.html.twig', {etape: 3}) }}
+
+{% if articles is empty %}
+    <div class="vide">
+        {{ picto.p('panier', 'picto-grand') }}
+        <h2>Votre panier est vide</h2>
+        <p>Commencez par vos billets, un séjour ou un souvenir pour les enfants.</p>
+        <p class="boutons"><a class="btn" href="{{ path('visite_billets') }}">{{ picto.p('billet') }}Choisir des billets</a>
+            <a class="btn secondaire" href="{{ path('boutique') }}">{{ picto.p('boutique') }}Voir la boutique</a></p>
+    </div>
+{% else %}
+<div class="deux-col">
+    <div>
+        <h2 class="t-sous-titre">{{ articles|length }} article{{ articles|length > 1 ? 's' }}</h2>
+        {% for art in articles %}
+            {% set p = art.produit %}
+            {% set m = p.activite and p.activite.monde ? p.activite.monde : null %}
+            <article class="article-panier {{ m ? 'monde-' ~ m.slug }}">
+                {% if art.type == 'boutique' or art.type == 'sejour' %}
+                    {{ include('_photo.html.twig', {dossier: 'produits', fichier: p.image, slug: m ? m.slug : null, emoji: p.image ? null : (art.type == 'boutique' ? '🎁' : null)}) }}
+                {% else %}
+                    <div class="photo article-picto">{{ m ? picto.monde(m.slug) : picto.p(art.type == 'pass' ? 'billet' : 'billet', 'picto-grand') }}</div>
+                {% endif %}
+                <div class="article-texte">
+                    <p class="t-micro">{{ {billet: 'Billets', sejour: 'Séjour', activite: 'Activité', boutique: 'Boutique', pass: 'Pass annuel'}[art.type] ?? p.typeLibelle }}</p>
+                    {% if art.type == 'billet' %}
+                        <h3>{{ art.creneau ? art.creneau.debut|date_fr|capitalize ~ ' · ' ~ art.creneau.libelle : 'Billets' }}</h3>
+                        <p class="t-petit">{% for l in art.lignes %}{% set n = l.produit.nom|replace({'Billet ': ''})|lower %}{{ l.quantite }} {{ n }}{{ l.quantite > 1 and n in ['adulte', 'enfant'] ? 's' }}{{ not loop.last ? ', ' }}{% endfor %}
+                            {% if art.creneau %} · {{ art.creneau.debut|date('G \\h i')|replace({' 00': ''}) }} – {{ art.creneau.fin|date('G \\h i')|replace({' 00': ''}) }}{% endif %}</p>
+                    {% elseif art.type == 'sejour' %}
+                        {% set premiere = (art.lignes|first).creneau %}
+                        <h3>{{ p.nom|replace({'Nuit · ': ''}) }} · {{ art.lignes|length }} nuit{{ art.lignes|length > 1 ? 's' }}</h3>
+                        <p class="t-petit">{% if premiere %}À partir du {{ premiere.debut|date_fr }} · {% endif %}famille jusqu'à 4 · petit-déjeuner et billets 2 jours inclus</p>
+                    {% else %}
+                        {% set l = art.lignes|first %}
+                        <h3>{{ p.nomComplet }}</h3>
+                        <p class="t-petit">{% if l.choix %}{{ l.choix }} · {% endif %}{% if l.creneau %}{{ l.creneau.debut|date_fr('court') }} · {{ l.creneau.debut|date('G \\h i')|replace({' 00': ''}) }} · {% endif %}{{ p.prix|euros }} l'unité</p>
+                    {% endif %}
+                    <div class="article-actions">
+                        {% if art.lignes|length == 1 and art.type in ['boutique', 'activite', 'pass'] %}
+                            {% set l = art.lignes|first %}
+                            <form method="post" action="{{ path('panier_quantite', {cle: l.cle}) }}" class="compteur compteur-petit">
+                                <input type="hidden" name="_token" value="{{ csrf_token('panier') }}">
+                                <button type="submit" name="quantite" value="{{ l.quantite - 1 }}" aria-label="Retirer un exemplaire">{{ picto.p('moins') }}</button>
+                                <output>{{ l.quantite }}</output>
+                                <button type="submit" name="quantite" value="{{ l.quantite + 1 }}" aria-label="Ajouter un exemplaire">{{ picto.p('plus') }}</button>
+                            </form>
+                        {% endif %}
+                        {% if art.type == 'billet' %}
+                            <a class="lien-action" href="{{ path('visite_billets', {date: art.creneau ? art.creneau.debut|date('Y-m-d') : null}) }}">{{ picto.p('modifier') }}Modifier</a>
+                        {% elseif art.type == 'boutique' %}
+                            <a class="lien-action" href="{{ path('boutique_produit', {id: p.id}) }}">{{ picto.p('modifier') }}Modifier</a>
+                        {% endif %}
+                        <form method="post" action="{{ path('panier_retirer', {cle: art.cles|join(',')}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('panier') }}">
+                            <button class="lien-action supprimer" type="submit">{{ picto.p('supprimer') }}Supprimer</button>
+                        </form>
+                    </div>
+                </div>
+                <p class="article-prix">{{ art.total|euros }}</p>
+            </article>
+        {% endfor %}
+
+        {% if suggestions %}
+            <h2 class="t-sous-titre">Complétez votre visite</h2>
+            <div class="grille-3">
+                {% for s in suggestions %}
+                    {% set m = s.activite and s.activite.monde ? s.activite.monde : null %}
+                    <div class="encart suggestion {{ m ? 'monde-' ~ m.slug }}">
+                        {{ m ? picto.monde(m.slug) : picto.p(s.type == 'boutique' ? 'cadeau' : 'billet') }}
+                        <h3>{{ s.type == 'activite' ? s.activite.nom : s.nom }}</h3>
+                        <p class="t-petit">{{ s.description|default(s.activite ? s.activite.description : '')|court(70) }}</p>
+                        <p class="suggestion-bas"><span>{{ s.prix|euros }}{{ s.type == 'activite' ? ' / pers.' }}</span>
+                            <a class="lien-action" href="{{ s.type == 'activite' ? path('visite_activites') ~ '#activite-' ~ s.activite.id : path('boutique_produit', {id: s.id}) }}">{{ picto.p('plus') }}Ajouter</a></p>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+
+    <aside class="recap" aria-label="Récapitulatif">
+        <p class="surtitre">Récapitulatif</p>
+        {% for art in articles %}
+            <div class="ligne"><span>{{ art.type == 'billet' ? 'Billets' ~ (art.creneau ? ' · ' ~ art.creneau.debut|date_fr('court')) : (art.type == 'sejour' ? art.produit.nom|replace({'Nuit · ': ''}) ~ ' · ' ~ art.lignes|length ~ ' nuit' ~ (art.lignes|length > 1 ? 's') : art.produit.nomComplet) }}</span><span>{{ art.total|euros }}</span></div>
+        {% endfor %}
+        <div class="ligne"><span>Frais de service</span><span>{{ 0|euros }}</span></div>
+        <div class="total"><span>Total TTC</span><strong>{{ total|euros }}</strong></div>
+        <a class="btn" href="{{ path('commande_recap') }}">Continuer vers le paiement</a>
+        <p class="petit">Paiement simulé : aucune donnée bancaire n'est enregistrée. Échange de date gratuit jusqu'à la veille.</p>
+    </aside>
+</div>
+{% endif %}
+{% endblock %}

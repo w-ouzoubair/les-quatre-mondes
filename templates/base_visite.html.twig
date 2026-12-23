@@ -1,0 +1,58 @@
+{# Thème du parcours B « Je prépare ma visite » (maquettes Figma « Préparer votre visite », « Réservation de billets », « Panier »…).
+   Ordinateur : navigation en haut. Téléphone : logo + panier en haut, barre d'onglets à pictos en bas (le pouce y arrive). #}
+{% extends 'base.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block body_class %}mode-visite {% block monde_classe %}{% endblock %}{% endblock %}
+
+{% block body %}
+{% set route = app.request.attributes.get('_route')|default('') %}
+{% set nb = panier_nombre() %}
+<a class="aller-contenu" href="#contenu">Aller au contenu</a>
+<header class="haut">
+    <div class="conteneur haut-ligne">
+        <a class="marque" href="{{ path('accueil') }}" aria-label="Les Quatre Mondes, accueil">{{ include('_logo.svg.twig') }}</a>
+        <nav class="nav-principale" aria-label="Navigation principale">
+            <a href="{{ path('visite') }}" {{ route in ['visite', 'visite_monde'] ? 'aria-current="page"' }}>Les 4 mondes</a>
+            <a href="{{ path('animaux') }}" {{ route starts with 'animaux' ? 'aria-current="page"' }}>Nos animaux</a>
+            <a href="{{ path('visite_billets') }}" {{ route starts with 'visite_billets' ? 'aria-current="page"' }}>Billets</a>
+            <a href="{{ path('visite_activites') }}" {{ route == 'visite_activites' ? 'aria-current="page"' }}>Activités</a>
+            <a href="{{ path('visite_sejours') }}" {{ route == 'visite_sejours' ? 'aria-current="page"' }}>Séjourner</a>
+            <a href="{{ path('boutique') }}" {{ route starts with 'boutique' ? 'aria-current="page"' }}>Boutique</a>
+        </nav>
+        <div class="haut-actions">
+            <a class="icone-bouton" href="{{ path(app.user ? 'compte' : 'app_login') }}" aria-label="{{ app.user ? 'Mon compte' : 'Se connecter' }}">{{ picto.p('compte') }}</a>
+            <a class="icone-bouton" href="{{ path('panier') }}" aria-label="Panier, {{ nb }} article{{ nb > 1 ? 's' }}">{{ picto.p('panier') }}{% if nb %}<span class="pastille-nb">{{ nb }}</span>{% endif %}</a>
+            <button type="button" class="bouton-theme" aria-label="Basculer le mode clair ou sombre"><span class="soleil" aria-hidden="true">☾</span><span class="lune" aria-hidden="true">☀</span></button>
+            {% if app.user and is_granted('ROLE_GESTIONNAIRE') %}<a class="pilule" href="{{ path('admin') }}">Gestion</a>{% endif %}
+            <a class="pilule pilule-orange" href="{{ path('aventure') }}">{{ picto.p('explorateur') }}<span>Mode explorateur</span></a>
+        </div>
+    </div>
+</header>
+
+<main id="contenu" class="conteneur">
+    {% include '_flash.html.twig' %}
+    {% block contenu %}{% endblock %}
+</main>
+
+<footer class="pied">
+    <div class="conteneur pied-ligne">
+        <div><p class="pied-titre">4 Mondes</p><p>Parc animalier · Xonrupt-Longemer, Vosges · ouvert toute l'année</p></div>
+        <nav aria-label="Liens utiles">
+            <a href="{{ path('visite_billets') }}">Billetterie</a>
+            <a href="{{ path('visite_activites') }}">Horaires et activités</a>
+            <a href="{{ path('boutique') }}">Boutique</a>
+            <a href="{{ path('aventure') }}">Espace enfants</a>
+        </nav>
+    </div>
+</footer>
+
+{# Barre d'onglets du téléphone : 5 pictos, libellés courts, panier avec son nombre d'articles. #}
+<nav class="onglets" aria-label="Navigation rapide">
+    <a href="{{ path('accueil') }}" {{ route == 'accueil' ? 'aria-current="page"' }}>{{ picto.p('accueil') }}<span>Accueil</span></a>
+    <a href="{{ path('visite') }}" {{ route in ['visite', 'visite_monde'] or route starts with 'animaux' ? 'aria-current="page"' }}>{{ picto.p('mondes') }}<span>Mondes</span></a>
+    <a href="{{ path('visite_billets') }}" {{ route starts with 'visite_' and route not in ['visite', 'visite_monde'] ? 'aria-current="page"' }}>{{ picto.p('billet') }}<span>Réserver</span></a>
+    <a href="{{ path('boutique') }}" {{ route starts with 'boutique' ? 'aria-current="page"' }}>{{ picto.p('boutique') }}<span>Boutique</span></a>
+    <a href="{{ path('panier') }}" {{ route starts with 'panier' or route starts with 'commande' ? 'aria-current="page"' }}>{{ picto.p('panier') }}<span>Panier</span>{% if nb %}<span class="pastille-nb">{{ nb }}</span>{% endif %}</a>
+</nav>
+{% endblock %}

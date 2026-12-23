@@ -1,0 +1,10 @@
+{# Détail des lignes d'une commande dans EasyAdmin. #}
+<table class="table table-sm">
+    {% for l in entity.instance.lignes %}
+        <tr>
+            <td>{{ l.quantite }} × {{ l.produit.nomComplet }}{% if l.choix %} ({{ l.choix }}){% endif %}</td>
+            <td>{{ l.creneau ? l.creneau.debut|date('d/m/Y H\\hi') ~ ' · ' ~ l.creneau.libelle : '—' }}</td>
+            <td class="text-end">{{ l.sousTotal|euros }}</td>
+        </tr>
+    {% endfor %}
+</table>

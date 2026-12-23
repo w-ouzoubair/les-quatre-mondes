@@ -1,0 +1,63 @@
+{# Jeu 3 · Mon album (maquette « Jeu 3 — Mon album »). Les cartes trouvées sont gardées dans ce téléphone. #}
+{% extends 'jeux/_base.html.twig' %}
+
+{% block title %}Mon album{% endblock %}
+{% block theme %}theme-album{% endblock %}
+{% block titre_jeu %}Mon album{% endblock %}
+
+{% block jeu %}
+<div class="album-total">
+    <strong><span class="js-nb">0</span> cartes sur {{ cartes|length }}</strong>
+    <span class="js-pourcent">0 %</span>
+</div>
+<div class="album-barre"><i class="js-barre"></i></div>
+
+<div class="album-filtres" role="group" aria-label="Filtrer les cartes">
+    <button type="button" class="actif" data-type="">Tous</button>
+    {% for t in types %}<button type="button" class="type-{{ t|lower }}" data-type="{{ t }}">{{ t }}</button>{% endfor %}
+</div>
+
+<div class="album-grille">
+    {% for c in cartes %}
+        <a class="album-carte type-{{ c.type|lower }}" href="{{ path('jeux_carte', {code: c.code}) }}" data-code="{{ c.code }}" data-type="{{ c.type }}" data-animal="{{ c|json_encode|e('html_attr') }}" aria-label="Carte {{ c.numero }}">
+            <span class="album-inconnue" aria-hidden="true">?</span>
+        </a>
+    {% endfor %}
+</div>
+
+<a class="jeu-gros-bouton orange" href="{{ path('jeux_scanner') }}">Scanner un QR code</a>
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% verbatim %}
+(() => {
+  const mes = Q4M.lire().cartes;
+  const nouvelle = new URLSearchParams(location.search).get('nouvelle');
+  const cartes = document.querySelectorAll('.album-carte');
+  cartes.forEach(el => {
+    if (!mes.includes(el.dataset.code)) {
+      // Carte pas encore trouvée : on ne dévoile pas l'animal (lien désactivé).
+      el.removeAttribute('href'); el.setAttribute('aria-label', 'Carte à trouver dans le parc');
+      return;
+    }
+    const a = JSON.parse(el.dataset.animal);
+    el.classList.add('trouvee');
+    if (a.code === nouvelle) el.classList.add('nouvelle');
+    el.setAttribute('aria-label', a.nom);
+    el.innerHTML = `<span class="album-haut"><b>${Q4M.echapper(a.nom)}</b><small>${a.pv ?? ''}</small></span>${Q4M.visuel(a)}`;
+  });
+  const n = mes.filter(code => [...cartes].some(el => el.dataset.code === code)).length;
+  const pc = cartes.length ? Math.round(100 * n / cartes.length) : 0;
+  document.querySelector('.js-nb').textContent = n;
+  document.querySelector('.js-pourcent').textContent = pc + ' %';
+  document.querySelector('.js-barre').style.width = pc + '%';
+
+  document.querySelectorAll('.album-filtres button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.album-filtres button').forEach(x => x.classList.toggle('actif', x === b));
+    cartes.forEach(el => el.hidden = !!b.dataset.type && el.dataset.type !== b.dataset.type);
+  }));
+})();
+{% endverbatim %}
+</script>
+{% endblock %}

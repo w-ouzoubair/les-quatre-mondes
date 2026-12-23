@@ -1,0 +1,25 @@
+{# Terrain dessiné de chaque monde sur la carte (décor, aria-hidden). #}
+<svg class="terrain" viewBox="0 0 200 140" preserveAspectRatio="none" aria-hidden="true">
+{% if slug == 'plaine' %}
+    <path d="M10 18 C40 2 120 0 170 10 C196 18 198 60 194 96 C190 130 150 138 96 136 C40 134 6 124 4 84 C2 50 0 28 10 18 Z" fill="#F6DC93" stroke="#8E6310" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <circle cx="168" cy="28" r="12" fill="#FBDB69" opacity=".9"/>
+    <g fill="#8E6310"><rect x="38" y="44" width="3" height="20"/><rect x="128" y="96" width="3" height="18"/><rect x="152" y="58" width="2.5" height="14"/></g>
+    <g fill="#7A8F3A"><ellipse cx="39.5" cy="44" rx="16" ry="5"/><ellipse cx="129.5" cy="96" rx="15" ry="5"/><ellipse cx="153" cy="58" rx="11" ry="4"/></g>
+    <g stroke="#B7902F" stroke-width="1.2" fill="none" vector-effect="non-scaling-stroke"><path d="M70 110 l3 -7 l3 7 M100 40 l3 -7 l3 7 M30 100 l3 -7 l3 7 M170 110 l3 -7 l3 7"/></g>
+{% elseif slug == 'sentiers' %}
+    <path d="M8 14 C50 2 140 0 186 12 C198 30 198 90 192 116 C170 136 60 138 20 130 C4 120 2 60 8 14 Z" fill="#CFE8A9" stroke="#206347" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <path d="M90 60 L122 12 L156 60 Z" fill="#8FA88A"/><path d="M112 27 L122 12 L132 27 L126 24 L122 28 L118 24 Z" fill="#FFFFFF"/>
+    <path d="M140 62 L164 26 L190 62 Z" fill="#7C9578"/><path d="M157 37 L164 26 L171 37 L167 35 L164 38 L161 35 Z" fill="#FFFFFF"/>
+    <g stroke="#AD743F" stroke-width="1.5" vector-effect="non-scaling-stroke"><path d="M20 108 H80 M24 104 v8 M40 104 v8 M56 104 v8 M72 104 v8"/></g>
+{% elseif slug == 'abysses' %}
+    <defs><linearGradient id="mer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A8E2F5"/><stop offset="1" stop-color="#2F86B8"/></linearGradient></defs>
+    <path d="M6 20 C30 4 120 2 176 12 C198 22 198 90 190 118 C160 138 50 138 16 126 C2 110 0 50 6 20 Z" fill="url(#mer)" stroke="#00578A" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <g stroke="#FFFFFF" stroke-width="1.5" fill="none" opacity=".7" vector-effect="non-scaling-stroke"><path d="M30 40 q6 -5 12 0 t12 0 M110 30 q6 -5 12 0 t12 0 M60 100 q6 -5 12 0 t12 0 M140 90 q6 -5 12 0 t12 0"/></g>
+    <g fill="#FFFFFF" opacity=".6"><circle cx="160" cy="60" r="3"/><circle cx="166" cy="50" r="2"/><circle cx="90" cy="70" r="2.5"/></g>
+{% else %}
+    <path d="M12 12 C60 0 150 2 188 16 C198 50 198 100 186 124 C140 138 50 138 14 126 C2 96 2 40 12 12 Z" fill="#F8D9F1" stroke="#8A0271" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <path d="M110 70 C110 40 130 28 150 28 C170 28 190 40 190 70 Z" fill="#FFFFFF" opacity=".55" stroke="#8A0271" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+    <g stroke="#8A0271" stroke-width="1" opacity=".5" vector-effect="non-scaling-stroke"><path d="M130 31 V70 M150 28 V70 M170 31 V70 M112 55 H188"/></g>
+    <g><circle cx="30" cy="110" r="5" fill="#F06FB5"/><circle cx="46" cy="118" r="4" fill="#FBDB69"/><circle cx="160" cy="112" r="5" fill="#B38BE8"/><circle cx="176" cy="104" r="4" fill="#F06FB5"/><circle cx="96" cy="120" r="4" fill="#B38BE8"/></g>
+{% endif %}
+</svg>

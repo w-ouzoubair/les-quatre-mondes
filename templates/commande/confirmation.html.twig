@@ -1,0 +1,27 @@
+{% extends 'base_visite.html.twig' %}
+
+{% block title %}Commande confirmée{% endblock %}
+
+{% block contenu %}
+<h1>C'est réservé, {{ commande.client.prenom }} !</h1>
+<div class="grille">
+    <section class="carte">
+        <p>Commande <strong>{{ commande.numero }}</strong> · {{ commande.statutLibelle }}</p>
+        <table class="liste">
+            {% for l in commande.lignes %}
+                <tr>
+                    <td>{{ l.quantite }} × {{ l.produit.nomComplet }}{% if l.creneau %}<br><span class="muet">{{ l.creneau.debut|date('d/m/Y H\\hi') }} · {{ l.creneau.libelle }}</span>{% endif %}</td>
+                    <td class="num">{{ l.sousTotal|euros }}</td>
+                </tr>
+            {% endfor %}
+            <tr><th>Total payé</th><th class="num">{{ commande.total|euros }}</th></tr>
+        </table>
+        <p class="muet">Un e-mail de confirmation vous a été envoyé. Présentez le numéro de commande à l'entrée.</p>
+    </section>
+    <section class="carte" style="background:var(--carte-enfant);border:2px dashed var(--orange)">
+        <h2>Et pour vos enfants ?</h2>
+        <p>Ils peuvent déjà commencer leur carnet d'explorateur, sans compte, sur votre téléphone.</p>
+        <a class="btn" style="background:var(--orange)" href="{{ path('aventure') }}">Ouvrir « Je pars à l'aventure »</a>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{# Barrière parentale de l'espace enfants. Pour sortir vers l'espace adultes, un adulte tape le code parent
+   de son compte (Mon compte › Code parent) ou, sans compte ni code, répond à un calcul d'adulte.
+   La bonne réponse reste dans la session côté serveur ; le serveur bloque aussi les adresses tapées à la main
+   et le bouton « retour » (ModeEnfantSubscriber). #}
+<dialog class="porte-parent" id="porte-parent" aria-labelledby="porte-titre">
+    <form method="dialog"><button class="fermer" aria-label="Rester dans l'espace enfants">×</button></form>
+    <div class="porte-cadenas" aria-hidden="true">🔒</div>
+    <p class="t-micro">Espace adultes</p>
+    <h2 id="porte-titre">Demande à un adulte</h2>
+    <p class="porte-consigne" data-consigne>…</p>
+    <form class="porte-form" data-form autocomplete="off">
+        <input class="porte-champ" data-champ inputmode="numeric" pattern="[0-9]*" maxlength="4" aria-label="Réponse" required>
+        <div class="porte-clavier" aria-hidden="true">
+            {% for t in [1,2,3,4,5,6,7,8,9,'⌫',0,'OK'] %}<button type="button" tabindex="-1" data-touche="{{ t }}">{{ t }}</button>{% endfor %}
+        </div>
+        <p class="porte-erreur" data-erreur role="alert" hidden>Ce n'est pas ça. Un adulte peut réessayer.</p>
+        <button class="btn porte-valider" type="submit">Entrer dans l'espace adultes</button>
+    </form>
+    <button type="button" class="porte-lien" data-autre hidden>Code oublié ? Répondre à un calcul d'adulte</button>
+    <button type="button" class="btn secondaire porte-rester" data-rester>Je reste avec les animaux</button>
+</dialog>
+<script>
+(() => {
+    const d = document.getElementById('porte-parent'); if (!d) return;
+    const URL_Q = '{{ path('porte_question')|e('js') }}', URL_V = '{{ path('porte_verifier')|e('js') }}';
+    const champ = d.querySelector('[data-champ]'), consigne = d.querySelector('[data-consigne]'), erreur = d.querySelector('[data-erreur]'), autre = d.querySelector('[data-autre]');
+    const libre = (u) => u.origin !== location.origin || /^\/(aventure)(\/|$|\?)/.test(u.pathname.replace('{{ app.request.basePath|e('js') }}', '')) || (u.hash && u.pathname === location.pathname);
+    let cible = '';
+    const poser = async (calcul) => {
+        champ.value = ''; erreur.hidden = true; consigne.textContent = '…';
+        try {
+            const r = await (await fetch(URL_Q + (calcul ? '?calcul=1' : ''), {headers: {'Accept': 'application/json'}})).json();
+            consigne.textContent = r.consigne; champ.maxLength = r.type === 'code' ? 4 : 3; autre.hidden = r.type !== 'code';
+        } catch (e) { consigne.textContent = 'Connexion impossible, réessaie.'; }
+        champ.focus();
+    };
+    const ouvrir = (href) => { cible = href; d.showModal ? d.showModal() : d.setAttribute('open', ''); poser(false); };
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest('a[href]'); if (!a || d.contains(a) || a.target === '_blank') return;
+        if (libre(new URL(a.href, location.href))) return;
+        e.preventDefault(); ouvrir(a.href);
+    });
+    // Arrivée renvoyée par le serveur (adresse tapée, bouton retour) : on ouvre directement la question.
+    const sortie = new URLSearchParams(location.search).get('sortie');
+    if (sortie && sortie.startsWith('/') && !sortie.startsWith('//')) ouvrir(sortie);
+    autre.addEventListener('click', () => poser(true));
+    d.querySelector('[data-rester]').addEventListener('click', () => { d.close(); if (sortie) history.replaceState(null, '', location.pathname); });
+    d.querySelectorAll('[data-touche]').forEach(b => b.addEventListener('click', () => {
+        const t = b.dataset.touche;
+        if (t === '⌫') champ.value = champ.value.slice(0, -1); else if (t === 'OK') d.querySelector('[data-form]').requestSubmit(); else if (champ.value.length < champ.maxLength) champ.value += t;
+    }));
+    d.querySelector('[data-form]').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const corps = new FormData(); corps.append('reponse', champ.value);
+        let r = {ok: false};
+        try { r = await (await fetch(URL_V, {method: 'POST', body: corps})).json(); } catch (er) {}
+        if (r.ok) { location.href = cible; return; }
+        erreur.hidden = false; champ.value = '';
+        const f = d.querySelector('.porte-form'); f.classList.remove('secoue'); void f.offsetWidth; f.classList.add('secoue');
+        if (r.nouveau || autre.hidden) { const msg = erreur.textContent; await poser(autre.hidden); erreur.hidden = false; erreur.textContent = msg; }
+    });
+})();
+</script>

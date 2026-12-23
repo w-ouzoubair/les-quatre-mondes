@@ -1,0 +1,112 @@
+{# Jeu 2 · D'où je viens ? (maquettes « Jeu 2 — Question » et « Jeu 2 — Trouvé ! »). #}
+{% extends 'jeux/_base.html.twig' %}
+
+{% block title %}D'où je viens ?{% endblock %}
+{% block theme %}theme-plaine{% endblock %}
+{% block titre_jeu %}D'où je viens ?{% endblock %}
+
+{% block jeu %}
+<script type="application/json" id="animaux">{{ animaux|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>
+<script type="application/json" id="continents">{{ continents|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>
+<div class="jeu-progression js-progression" aria-hidden="true"></div>
+
+<section class="js-question">
+    <div class="jeu-cadre js-vis"></div>
+    <h2 class="jeu-bravo-titre js-titre"></h2>
+    <button type="button" class="jeu-lien-son js-ecouter">🔊 Écouter la question</button>
+    <div class="jeu-continents js-choix"></div>
+</section>
+
+<section class="js-trouve" hidden>
+    <div class="jeu-trouve">
+        <div class="jeu-trouve-avatar js-avatar"></div>
+        <h2 class="js-trouve-titre"></h2>
+        <p class="js-tampon"></p>
+    </div>
+    <article class="jeu-histoire">
+        <header><span class="js-mini"></span><div><strong class="js-nom"></strong><small class="js-monde"></small></div></header>
+        <p class="js-histoire"></p>
+    </article>
+    <button type="button" class="jeu-lecteur js-lire" aria-label="Écouter l'histoire">
+        <span class="jeu-lecteur-play js-play" aria-hidden="true">▶</span>
+        <span class="jeu-lecteur-texte"><strong>Écoute l'histoire</strong><span class="jeu-lecteur-barre"><i class="js-avance"></i></span></span>
+    </button>
+    <button type="button" class="jeu-gros-bouton js-suivant">Animal suivant</button>
+</section>
+
+<section class="js-fin jeu-fin" hidden>
+    <p class="jeu-trois-etoiles">🌍</p>
+    <h2 class="jeu-bravo-titre">Tour du monde terminé !</h2>
+    <p class="jeu-bravo-texte js-fin-texte"></p>
+    <button type="button" class="jeu-gros-bouton" onclick="location.reload()">Rejouer</button>
+    <a class="jeu-gros-bouton contour" href="{{ path('jeux') }}">Autres jeux</a>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% verbatim %}
+(() => {
+  const tous = Q4M.donnees('animaux');
+  const CONTINENTS = Q4M.donnees('continents');
+  const TAMPONS = { afrique: 'Safari', amerique: 'Forêt tropicale', asie: 'Jungle', europe: 'Montagne', oceanie: 'Récif de corail' };
+  const $ = (s) => document.querySelector(s);
+  if (!tous.length) { $('.js-question').innerHTML = '<p class="jeu-bravo-texte">Aucun animal n\'a de continent : ajoute-le dans le back-office (fiche Animal).</p>'; return; }
+
+  const tours = Q4M.melanger(tous).slice(0, 12);
+  let i = 0, bons = 0, lecture = false;
+
+  const question = () => {
+    const a = tours[i];
+    $('.js-progression').innerHTML = tours.map((_, k) => `<i class="${k < i ? 'fait' : k === i ? 'encours' : ''}"></i>`).join('');
+    $('.js-question').hidden = false; $('.js-trouve').hidden = true;
+    $('.js-vis').innerHTML = Q4M.visuel(a, 'grand');
+    const nom = Q4M.leNom(a);
+    $('.js-titre').innerHTML = `Moi, c'est ${Q4M.echapper(nom)} !<br>D'où je viens ?`;
+    const autres = Q4M.melanger(Object.keys(CONTINENTS).filter(c => c !== a.continent)).slice(0, 3);
+    $('.js-choix').innerHTML = Q4M.melanger([a.continent, ...autres]).map(c =>
+      `<button type="button" class="jeu-continent c-${c}" data-c="${c}"><i aria-hidden="true"></i>${CONTINENTS[c]}</button>`).join('');
+    document.querySelectorAll('.jeu-continent').forEach(b => b.addEventListener('click', () => repondre(b, a)));
+    Q4M.parler(`Moi, c'est ${nom} ! D'où je viens ?`);
+  };
+  const repondre = (b, a) => {
+    if (b.dataset.c !== a.continent) {
+      b.classList.add('faux'); b.disabled = true;
+      Q4M.parler('Pas là ! Essaie encore.');
+      return;
+    }
+    bons++;
+    Q4M.ajouterEtoiles(10);
+    Q4M.retenir('continent', a.id);
+    const nouveauTampon = Q4M.retenir('tampons', a.continent);
+    $('.js-avatar').innerHTML = Q4M.visuel(a, 'rond');
+    $('.js-trouve-titre').textContent = `Bravo ! Je viens d'${CONTINENTS[a.continent]} !`;
+    $('.js-tampon').textContent = '+10 ★' + (nouveauTampon ? ` · Nouveau tampon « ${TAMPONS[a.continent] || CONTINENTS[a.continent]} »` : '');
+    $('.js-mini').innerHTML = Q4M.visuel(a, 'mini');
+    $('.js-nom').textContent = a.nom;
+    $('.js-monde').textContent = a.mondeNom || '';
+    $('.js-histoire').textContent = a.histoire || '';
+    $('.js-avance').style.width = '0%';
+    $('.js-question').hidden = true; $('.js-trouve').hidden = false;
+    Q4M.parler($('.js-trouve-titre').textContent);
+  };
+  const lire = () => {
+    if (lecture) { speechSynthesis.cancel(); lecture = false; $('.js-play').textContent = '▶'; return; }
+    lecture = true; $('.js-play').textContent = '❚❚';
+    Q4M.parler(tours[i].histoire || '', () => { lecture = false; $('.js-play').textContent = '▶'; $('.js-avance').style.width = '100%'; },
+      (p) => { $('.js-avance').style.width = Math.round(p * 100) + '%'; });
+  };
+  $('.js-ecouter').addEventListener('click', () => Q4M.parler(`Moi, c'est ${Q4M.leNom(tours[i])} ! D'où je viens ?`));
+  $('.js-lire').addEventListener('click', lire);
+  $('.js-suivant').addEventListener('click', () => {
+    if (lecture) { speechSynthesis.cancel(); lecture = false; $('.js-play').textContent = '▶'; }
+    i++;
+    if (i < tours.length) return question();
+    $('.js-trouve').hidden = true; $('.js-fin').hidden = false; $('.js-progression').innerHTML = '';
+    $('.js-fin-texte').textContent = `${bons} animaux remis sur leur continent. Tu as ${Q4M.lire().tampons.length} tampon(s) dans ton passeport !`;
+  });
+  question();
+})();
+{% endverbatim %}
+</script>
+{% endblock %}

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Les Quatre Mondes{% endblock %} · Parc animalier et hôtels</title>
+    <link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml">
+    {# Polices des styles de texte Figma : Exo (titres et textes), Montserrat (infos et boutons).
+       Lilita One : titres des pages enfants (V2). Bricolage Grotesque + Atkinson : accueil. Franklin Gothic Heavy (titre éditorial) n'est pas une police web libre : Libre Franklin 900 la remplace si elle n'est pas installée. #}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Exo:wght@400;500;600&family=Montserrat:wght@400;600&family=Libre+Franklin:wght@700;900&family=Lilita+One&family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+    {# Mode clair / sombre : appliqué avant l'affichage pour éviter un flash blanc. « auto » suit le réglage du téléphone. #}
+    <script>
+        try { const t = localStorage.getItem('q4m_theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch (e) {}
+    </script>
+    <meta name="color-scheme" content="light dark">
+    {% block stylesheets %}{% endblock %}
+    {% block javascripts %}{% block importmap %}{{ importmap('app') }}{% endblock %}{% endblock %}
+</head>
+<body class="{% block body_class %}mode-visite{% endblock %}">
+    {% block body %}{% endblock %}
+    <script>
+        // Bouton ☀/☾ : bascule entre clair et sombre et s'en souvient sur cet appareil.
+        document.querySelectorAll('.bouton-theme').forEach(b => b.addEventListener('click', () => {
+            const html = document.documentElement;
+            const sombreActuel = html.dataset.theme ? html.dataset.theme === 'sombre' : matchMedia('(prefers-color-scheme: dark)').matches;
+            html.dataset.theme = sombreActuel ? 'clair' : 'sombre';
+            try { localStorage.setItem('q4m_theme', html.dataset.theme); } catch (e) {}
+            b.setAttribute('aria-pressed', String(!sombreActuel));
+        }));
+    </script>
+</body>
+</html>

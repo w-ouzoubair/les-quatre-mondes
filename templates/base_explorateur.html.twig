@@ -1,0 +1,48 @@
+{# Thème du parcours A « Je pars à l'aventure » (maquettes « V2 · Le monde de l'eau »…) : mêmes données, autres tokens. #}
+{% extends 'base.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block body_class %}mode-explorateur plein-ecran {% block monde_classe %}{% endblock %}{% endblock %}
+
+{% block body %}
+{% set route = app.request.attributes.get('_route')|default('') %}
+{% set liens = [
+    ['aventure', 'La carte', 'mondes'],
+    ['aventure_niveaux', 'Mes niveaux', 'niveaux'],
+    ['aventure_animaux', 'Les animaux', 'animaux'],
+    ['aventure_collection', 'Ma collection', 'cadeau'],
+    ['aventure_tampons', 'Mes tampons', 'tampon']
+] %}
+<header class="haut">
+    <div class="conteneur haut-ligne">
+        <a class="marque" href="{{ path('aventure') }}" aria-label="La carte des 4 mondes">{{ include('_logo.svg.twig') }}</a>
+        <nav class="nav-principale" aria-label="Navigation">
+            {% for l in liens %}<a href="{{ path(l[0]) }}" {{ (route == l[0] or route == l[0] ~ '_monde') ? 'aria-current="page"' }}>{{ l[1] }}</a>{% endfor %}
+            <a href="{{ path('visite') }}">Pour les parents</a>
+        </nav>
+        <div class="haut-actions">
+            <button type="button" class="bouton-theme" aria-label="Basculer le mode clair ou sombre"><span class="soleil" aria-hidden="true">☾</span><span class="lune" aria-hidden="true">☀</span></button>
+            {# L'explorateur qui joue : on le touche pour changer de joueur. #}
+            <button type="button" class="badge-explorateur" data-changer-explorateur aria-label="Changer d'explorateur">
+                <span class="badge-av" data-explorateur-avatar aria-hidden="true">?</span>
+                <span class="badge-nom" data-explorateur-nom>Qui joue ?</span>
+            </button>
+        </div>
+    </div>
+</header>
+{# Profils et progression : avant le contenu pour que les jeux les trouvent. #}
+{# À l'entrée dans le mode explorateur, on redemande toujours « Qui joue ? ». #}
+{% if app.request.attributes.get('entree_explorateur') %}<span hidden data-entree-explorateur></span>{% endif %}
+<script src="{{ asset('jeux/progression.js') }}"></script>
+<main id="contenu" class="conteneur {% block main_classe %}{% endblock %}">{% block contenu %}{% endblock %}</main>
+{# Pas de pied de page côté enfants : chaque écran tient dans la fenêtre, sans défiler. #}
+<nav class="onglets onglets-enfant" aria-label="Navigation rapide">
+    {% for l in liens %}<a href="{{ path(l[0]) }}" {{ (route == l[0] or route == l[0] ~ '_monde') ? 'aria-current="page"' }}>{{ picto.p(l[2]) }}<span>{{ l[1]|replace({'Mes ': '', 'Ma ': '', 'Les ': '', 'La ': ''})|capitalize }}</span></a>{% endfor %}
+    <a href="{{ path('visite') }}">{{ picto.p('compte') }}<span>Parents</span></a>
+</nav>
+{{ include('aventure/_qui_joue.html.twig') }}
+{# Fond animé : un mélange sur les pages générales, celui du monde sur les pages d'un monde. #}
+{% set fonds = {abysses: 'eau', sentiers: 'feuilles', plaine: 'savane', canopee: 'papillons'} %}
+{% block fond_anime %}{{ include('_fond_anime.html.twig', {fond: 'tous', nombre: 16}) }}{% endblock %}
+{{ include('_porte_parent.html.twig') }}
+{% endblock %}

@@ -1,0 +1,31 @@
+{# Étiquette imprimable pour la chasse aux cartes. Le QR code ouvre la page « Nouvelle carte ! » de l'animal. #}
+{% set lien = url('jeux_carte', {code: animal.codeCarte}) %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>QR code · {{ animal.nom }}</title>
+    <style>
+        body { font-family: system-ui, sans-serif; color: #1F3D2B; display: grid; place-items: center; min-height: 100vh; margin: 0; background: #F6F4EF; }
+        .etiquette { background: #fff; border: 3px dashed {{ animal.monde.couleur }}; border-radius: 24px; padding: 28px; text-align: center; width: 320px; }
+        h1 { margin: 0 0 4px; font-size: 22px; } p { margin: 6px 0; }
+        img { width: 240px; height: 240px; margin: 12px 0; }
+        .code { font: 700 26px monospace; letter-spacing: .08em; }
+        .aide { font-size: 12px; opacity: .7; word-break: break-all; }
+        button { margin-top: 16px; padding: 10px 18px; border-radius: 10px; border: 0; background: #1F3D2B; color: #fff; font-weight: 700; cursor: pointer; }
+        @media print { button, .aide { display: none; } body { background: #fff; } }
+    </style>
+</head>
+<body>
+    <div class="etiquette">
+        <h1>Une carte est cachée ici !</h1>
+        <p>Scanne-moi avec le jeu « Chasse aux cartes »</p>
+        {# QR code généré par le service public api.qrserver.com (aucune donnée personnelle : seulement l'adresse de la carte). #}
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=0&data={{ lien|url_encode }}" alt="QR code de la carte {{ animal.nom }}">
+        <p>ou tape le code :</p>
+        <p class="code">{{ animal.codeCarte }}</p>
+        <p class="aide">{{ lien }}</p>
+        <button type="button" onclick="print()">Imprimer</button>
+    </div>
+</body>
+</html>

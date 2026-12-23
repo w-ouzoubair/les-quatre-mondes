@@ -1,0 +1,24 @@
+{# Mes tampons : un tampon par monde terminé (10 niveaux), et le grand tampon final au centre. #}
+{% extends 'base_explorateur.html.twig' %}
+
+{% block title %}Mes tampons{% endblock %}
+{% block main_classe %}ecran-plein{% endblock %}
+
+{% block contenu %}
+<div class="ecran-page">
+    <h1 class="em-titre page-titre">Mes tampons</h1>
+    <div class="tampons" data-tampon-zone>
+        {% for m in mondes %}
+            <div class="tampon monde-{{ m.slug }} tampon-{{ loop.index }}" data-tampon-monde="{{ m.slug }}">
+                <span class="tampon-rond">{{ include('_mascotte.html.twig', {m: m}) }}</span>
+                <span class="tampon-nom">{{ m.etiquette|default(m.nom) }}</span>
+            </div>
+        {% endfor %}
+        <div class="tampon tampon-final-grand" data-tampon-final>
+            <span class="tampon-rond"><span class="tampon-etoile">★</span><small>4 Mondes</small></span>
+            <strong data-tampon-titre>Le tampon final</strong>
+            <span data-tampon-texte>Gagne les 4 tampons pour l'avoir !</span>
+        </div>
+    </div>
+</div>
+{% endblock %}

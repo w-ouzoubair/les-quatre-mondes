@@ -1,0 +1,30 @@
+# Cycle de vie d'une commande. Le Workflow interdit les transitions impossibles
+# (payer une commande annulée, annuler une commande déjà payée...).
+# Pour voir le schéma : php bin/console workflow:dump commande | dot -Tpng -o commande.png
+framework:
+    workflows:
+        commande:
+            type: state_machine
+            audit_trail:
+                enabled: true
+            marking_store:
+                type: method
+                property: statut
+            supports:
+                - App\Entity\Commande
+            initial_marking: en_attente
+            places:
+                - en_attente
+                - payee
+                - annulee
+                - remboursee
+            transitions:
+                payer:
+                    from: en_attente
+                    to: payee
+                annuler:
+                    from: en_attente
+                    to: annulee
+                rembourser:
+                    from: payee
+                    to: remboursee

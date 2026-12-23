@@ -1,0 +1,6 @@
+/vendor/
+/var/*
+!/var/data.db
+/.env.local
+/.env.*.local
+/public/assets/

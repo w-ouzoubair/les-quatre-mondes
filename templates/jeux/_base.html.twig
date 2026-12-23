@@ -1,0 +1,86 @@
+{# Mise en page commune des jeux (maquettes « Mes jeux », Jeu 1, 2, 3 et memory).
+   Écran de téléphone : on centre une colonne de 480 px max. Aucun compte : la progression est dans le navigateur. #}
+{% extends 'base.html.twig' %}
+
+{% block body_class %}mode-explorateur jeux {% block theme %}theme-plaine{% endblock %}{% endblock %}
+
+{% block body %}
+<div class="jeu-ecran">
+    {% block entete %}
+        <header class="jeu-entete">
+            <a class="jeu-retour" href="{% block retour %}{{ path('jeux') }}{% endblock %}" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+            <h1 class="jeu-titre">{% block titre_jeu %}{% endblock %}</h1>
+            <span class="jeu-etoiles" aria-label="Mes étoiles">★ <span class="js-etoiles">0</span></span>
+            <button type="button" class="bouton-theme" aria-label="Basculer le mode clair ou sombre"><span class="soleil" aria-hidden="true">☾</span><span class="lune" aria-hidden="true">☀</span></button>
+        </header>
+    {% endblock %}
+    {% for message in app.flashes('erreur') %}<p class="jeu-flash" role="alert">{{ message }}</p>{% endfor %}
+    <main class="jeu-contenu">{% block jeu %}{% endblock %}</main>
+</div>
+
+{# Outils partagés par tous les jeux : sauvegarde locale, étoiles, voix, images. #}
+<script>
+{% verbatim %}
+window.Q4M = (() => {
+  const CLE = 'q4m_jeux';
+  const defaut = { prenom: '', etoiles: 0, bruit: [], continent: [], cartes: [], tampons: [], memory: null };
+  const lire = () => { try { return Object.assign({}, defaut, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) { return { ...defaut }; } };
+  const sauver = (e) => { try { localStorage.setItem(CLE, JSON.stringify(e)); } catch (err) {} };
+  const afficherEtoiles = () => document.querySelectorAll('.js-etoiles').forEach(el => el.textContent = lire().etoiles);
+
+  function ajouterEtoiles(n) {
+    const e = lire(); e.etoiles += n; sauver(e); afficherEtoiles();
+    document.querySelectorAll('.jeu-etoiles').forEach(el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); });
+  }
+  /** Ajoute une valeur à une liste sans doublon ; renvoie true si c'est nouveau. */
+  function retenir(liste, valeur) {
+    const e = lire(); if (e[liste].includes(valeur)) return false;
+    e[liste].push(valeur); sauver(e); return true;
+  }
+  function parler(texte, surFin, surAvance) {
+    if (!('speechSynthesis' in window)) { surFin && surFin(); return null; }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(texte);
+    u.lang = 'fr-FR'; u.rate = 0.9; u.pitch = 1.1;
+    const voix = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith('fr'));
+    if (voix) u.voice = voix;
+    if (surFin) u.onend = surFin;
+    if (surAvance) u.onboundary = (ev) => surAvance(ev.charIndex / texte.length);
+    speechSynthesis.speak(u);
+    return u;
+  }
+  let audio = null;
+  /** Joue le vrai cri s'il a été envoyé dans le back-office, sinon le lit avec la voix. */
+  function jouerCri(a, surFin) {
+    if (audio) { audio.pause(); audio = null; }
+    if (a.son) { audio = new Audio(a.son); audio.onended = surFin || null; audio.play().catch(() => parler(a.cri || a.nom, surFin)); }
+    else parler(a.cri || a.nom, surFin);
+  }
+  const echapper = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const melanger = (t) => { const a = [...t]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function papillon(c) {
+    return `<svg class="vis-svg" viewBox="0 0 100 80" aria-hidden="true"><g fill="${c}" stroke="#2b1a0a" stroke-width="2" stroke-linejoin="round"><path d="M50 40 C30 4 4 6 8 28 C11 43 32 45 50 40Z"/><path d="M50 40 C70 4 96 6 92 28 C89 43 68 45 50 40Z"/><path d="M50 42 C35 50 17 70 30 75 C41 78 48 60 50 42Z"/><path d="M50 42 C65 50 83 70 70 75 C59 78 52 60 50 42Z"/></g><circle cx="25" cy="25" r="5" fill="#fff" opacity=".75"/><circle cx="75" cy="25" r="5" fill="#fff" opacity=".75"/><circle cx="33" cy="64" r="3" fill="#fff" opacity=".6"/><circle cx="67" cy="64" r="3" fill="#fff" opacity=".6"/><rect x="47.5" y="22" width="5" height="40" rx="2.5" fill="#2b1a0a"/><path d="M49 23 L41 9 M51 23 L59 9" stroke="#2b1a0a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+  }
+  /** L'image d'un animal : la photo envoyée dans le back-office, sinon une illustration. */
+  function visuel(a, classe = '') {
+    if (a.photo) return `<div class="vis ${classe}"><img src="${echapper(a.photo)}" alt="${echapper(a.nom)}"></div>`;
+    if (a.papillon) return `<div class="vis vis-papillon ${classe}" style="--c:${echapper(a.couleur)}" role="img" aria-label="${echapper(a.nom)}">${papillon(echapper(a.couleur))}</div>`;
+    return `<div class="vis ${classe}" style="--c:${echapper(a.couleur)}" role="img" aria-label="${echapper(a.nom)}"><span>${echapper(a.emoji)}</span></div>`;
+  }
+  /** « le lion », « la girafe », « l'éléphant d'Afrique » */
+  function leNom(a) {
+    const n = a.nom.charAt(0).toLowerCase() + a.nom.slice(1);
+    if (/^[aeiouyhéèêâîô]/i.test(n)) return "l'" + n;
+    return (a.feminin ? 'la ' : 'le ') + n;
+  }
+  const donnees = (id) => JSON.parse(document.getElementById(id).textContent);
+
+  document.addEventListener('DOMContentLoaded', afficherEtoiles);
+  if ('speechSynthesis' in window) speechSynthesis.getVoices();
+  return { leNom, lire, sauver, ajouterEtoiles, retenir, parler, jouerCri, echapper, melanger, visuel, donnees, afficherEtoiles };
+})();
+{% endverbatim %}
+</script>
+{% block scripts %}{% endblock %}
+{% endblock %}

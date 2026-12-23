@@ -1,0 +1,37 @@
+{# Maquette BO2 : créer « tous les samedis de juillet à 11 h, 20 places » avec aperçu et contrôle des doublons. #}
+{% extends 'base_visite.html.twig' %}
+
+{% block title %}Créneaux récurrents{% endblock %}
+
+{% block contenu %}
+<p><a href="{{ path('admin') }}">← Retour au tableau de bord</a></p>
+<h1>Créer des créneaux récurrents</h1>
+<div class="grille">
+    <div class="carte">
+        {{ form_start(form) }}
+            <div class="champ">{{ form_row(form.activite) }}</div>
+            <div class="champ">{{ form_row(form.jours) }}</div>
+            <div class="champ" style="display:flex;gap:12px;flex-wrap:wrap">{{ form_row(form.du) }}{{ form_row(form.au) }}</div>
+            <div class="champ" style="display:flex;gap:12px;flex-wrap:wrap">{{ form_row(form.heure) }}{{ form_row(form.duree) }}{{ form_row(form.places) }}{{ form_row(form.enfants) }}</div>
+            <div class="champ">{{ form_row(form.libelle) }}</div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+                {{ form_widget(form.apercu, {attr: {class: 'btn secondaire'}}) }}
+                {{ form_widget(form.creer, {attr: {class: 'btn'}}) }}
+            </div>
+        {{ form_end(form) }}
+    </div>
+    <div class="carte">
+        <h2>Aperçu</h2>
+        {% if apercu is empty %}
+            <p class="muet">Remplissez le formulaire puis cliquez sur « Voir l'aperçu ».</p>
+        {% else %}
+            <p><strong>{{ apercu|filter(a => not a.doublon)|length }} créneau(x) seront créés.</strong></p>
+            <ul>
+                {% for a in apercu %}
+                    <li>{{ a.debut|date('d/m/Y à H\\hi') }}{% if a.doublon %} · <em>existe déjà, ignoré</em>{% endif %}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

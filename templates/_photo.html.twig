@@ -1,0 +1,12 @@
+{# Une photo envoyée depuis le back-office, ou à défaut un fond aux couleurs du monde avec son picto (ou l'emoji de l'animal).
+   Variables : dossier ('mondes', 'animaux', 'produits'), fichier, slug (monde), emoji, alt, classe #}
+{% import '_picto.html.twig' as picto %}
+<div class="photo {{ classe|default('') }}">
+    {% if fichier|default(null) %}
+        <img src="{{ asset('uploads/' ~ dossier ~ '/' ~ fichier) }}" alt="{{ alt|default('') }}" loading="lazy">
+    {% elseif emoji|default(null) %}
+        <span class="emoji" role="img" aria-label="{{ alt|default('') }}">{{ emoji }}</span>
+    {% elseif slug|default(null) %}
+        {{ picto.monde(slug) }}
+    {% endif %}
+</div>

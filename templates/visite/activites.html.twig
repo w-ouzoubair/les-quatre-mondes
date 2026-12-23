@@ -1,0 +1,70 @@
+{% extends 'base_visite.html.twig' %}
+
+{% block title %}Activités{% endblock %}
+
+{% block contenu %}
+{{ include('_bandeau.html.twig', {photo: 'uploads/observations/manchots-du-cap.jpg', fil: 'Organiser / Activités', titre: 'Activités à réserver', intro: 'Nourrissages, rencontres avec les soigneurs et ateliers : réservez pour tout votre groupe en une fois, places restantes en temps réel.', alt: 'Manchots du Cap'}) }}
+
+{% for o in offres %}
+    {% set act = o.activite %}
+    <article class="carte activite {{ act.monde ? 'monde-' ~ act.monde.slug }}" id="activite-{{ act.id }}">
+        {% if act.monde and act.monde.photo %}<div class="activite-photo"><img src="{{ asset('uploads/mondes/' ~ act.monde.photo) }}" alt="" loading="lazy"><span class="pilule">{{ act.monde.titreVisite }}</span></div>{% endif %}
+        <h2>{{ act.nom }}</h2>
+        {% if act.description %}<p>{{ act.description }}</p>{% endif %}
+
+        <div class="regles-tarifs">
+            <div>
+                <h3>Tarifs</h3>
+                <table class="liste">
+                    {% for t in o.tarifs %}
+                        <tr>
+                            <td><strong>{{ t.nom }}</strong>{% if t.critereAge %}<br><span class="muet">{{ t.critereAge }}</span>{% endif %}</td>
+                            <td class="num prix-ligne">{{ t.prix|euros }}</td>
+                        </tr>
+                    {% endfor %}
+                </table>
+            </div>
+            <div>
+                <h3>Conditions</h3>
+                <ul class="regles">
+                    {% for r in act.reglesLisibles %}<li>{{ r }}</li>{% else %}<li>Aucune condition particulière.</li>{% endfor %}
+                </ul>
+                {% if act.conditions %}<p class="muet">{{ act.conditions|nl2br }}</p>{% endif %}
+            </div>
+        </div>
+
+        <form method="post" action="{{ path('visite_activite_reserver') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('activite') }}">
+            {% if o.creneaux is empty %}
+                <p class="muet">Aucun créneau dans les 14 prochains jours.</p>
+            {% else %}
+                <fieldset class="champ" style="border:0;padding:0">
+                    <legend><strong>1. Choisissez un créneau</strong></legend>
+                    <div class="creneaux">
+                        {% for c in o.creneaux|slice(0, 14) %}
+                            <label>
+                                <input type="radio" name="creneau" value="{{ c.id }}" {{ not c.reservable ? 'disabled' }} required>
+                                <span>{{ c.debut|date('d/m') }} · {{ c.debut|date('H\\hi') }} · {{ c.etat }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <fieldset class="champ" style="border:0;padding:0">
+                    <legend><strong>2. Combien de personnes ?</strong></legend>
+                    <div style="display:flex;gap:16px;flex-wrap:wrap">
+                        {% for t in o.tarifs %}
+                            <div>
+                                <label for="q{{ t.id }}">{{ t.nom }}</label>
+                                <input id="q{{ t.id }}" type="number" name="quantites[{{ t.id }}]" value="0" min="0" max="{{ act.maxPersonnesParReservation ?: 30 }}" style="width:110px">
+                            </div>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <button class="btn" type="submit">Ajouter au panier</button>
+            {% endif %}
+        </form>
+    </article>
+{% else %}
+    <p>Aucune activité n'est ouverte à la réservation pour le moment.</p>
+{% endfor %}
+{% endblock %}

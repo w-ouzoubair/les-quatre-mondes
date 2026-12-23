@@ -1,0 +1,47 @@
+{# Écoute les animaux (idée d'animalsounds.org) : rien à lire, juste les photos.
+   Carrousel du Figma (page 2, « carrousel ») : photo encadrée, flèches rondes, marqueurs d'étape en glands.
+   On touche la photo : on entend le nom de l'animal puis son cri. Les pastilles sur le côté changent de monde. #}
+{% extends 'base_explorateur.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block title %}Les animaux · {{ monde.etiquette|default(monde.nom) }}{% endblock %}
+{% block monde_classe %}monde-{{ monde.slug }}{% endblock %}
+{% block main_classe %}ecran-plein{% endblock %}
+{% block fond_anime %}{{ include('_fond_anime.html.twig', {fond: {abysses: 'eau', sentiers: 'feuilles', plaine: 'savane', canopee: 'papillons'}[monde.slug]|default('tous')}) }}{% endblock %}
+
+{% block contenu %}
+<div class="ecran-carte-monde ecran-sons">
+    <nav class="pictos-mondes" aria-label="Choisir un monde">
+        {% for m in mondes %}
+            <a class="onglet-monde monde-{{ m.slug }}" href="{{ path('aventure_animaux', {slug: m.slug}) }}" {{ m.slug == monde.slug ? 'aria-current="page"' }} aria-label="{{ m.etiquette|default(m.nom) }}">{{ picto.monde(m.slug, '', 'enfant') }}</a>
+        {% endfor %}
+    </nav>
+
+    <section class="carrousel" data-carrousel aria-roledescription="carrousel" aria-label="Les animaux de {{ monde.etiquette|default(monde.nom) }}">
+        <div class="carrousel-cadre">
+            <div class="carrousel-piste" data-piste>
+                {% for a in animaux %}
+                    <button type="button" class="carrousel-diapo" data-diapo="{{ loop.index0 }}" aria-roledescription="diapositive"
+                            aria-label="{{ a.nom }} : touche pour l'écouter" data-nom="{{ a.nom }}" data-son="{{ a.son ? asset(a.son|trim('/', 'left')) }}" data-cri="{{ a.cri }}">
+                        {% if a.photo %}<img src="{{ asset(a.photo|trim('/', 'left')) }}" alt="" draggable="false" loading="{{ loop.index0 < 2 ? 'eager' : 'lazy' }}">
+                        {% else %}<span class="carrousel-emoji">{{ a.emoji }}</span>{% endif %}
+                    </button>
+                {% else %}
+                    <p class="carrousel-vide">Les photos de ce monde arrivent bientôt !</p>
+                {% endfor %}
+            </div>
+            <span class="carrousel-ecoute" aria-hidden="true">🔊</span>
+            <button type="button" class="carrousel-fleche precedent" data-precedent aria-label="Animal précédent"><svg viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
+            <button type="button" class="carrousel-fleche suivant" data-suivant aria-label="Animal suivant"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></button>
+        </div>
+        <div class="carrousel-glands" role="tablist" aria-label="Choisir un animal">
+            {% for a in animaux %}
+                <button type="button" class="gland-etape" data-aller="{{ loop.index0 }}" role="tab" aria-label="Animal {{ loop.index }}">
+                    <svg viewBox="0 0 40 48" aria-hidden="true"><rect x="18.5" y="1" width="3.5" height="8" rx="1.7"/><path class="gland-corps" d="M8 20C8 34 14 45 20 46.5C26 45 32 34 32 20Z"/><path d="M4.5 21.5C4.5 12.5 11.5 7.5 20 7.5S35.5 12.5 35.5 21.5Z"/></svg>
+                </button>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+<script src="{{ asset('jeux/carrousel.js') }}"></script>
+{% endblock %}

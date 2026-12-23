@@ -1,0 +1,13 @@
+{# Barre d'étapes 1 Billets · 2 Date et créneau · 3 Panier · 4 Paiement (maquettes Réservation, Panier). Variable : etape (1 à 4). #}
+<ol class="etapes" aria-label="Étapes de la réservation">
+    {% for e in [
+        {n: 1, nom: 'Billets', url: path('visite_billets')},
+        {n: 2, nom: 'Date et créneau', url: path('visite_billets') ~ '#date'},
+        {n: 3, nom: 'Panier', url: path('panier')},
+        {n: 4, nom: 'Paiement', url: null}
+    ] %}
+        <li class="{{ e.n < etape or (etape <= 2 and e.n <= 2) ? 'fait' }}" {{ e.n == etape ? 'aria-current="step"' }}>
+            {% if e.url and e.n < etape %}<a href="{{ e.url }}">{{ e.n }}<span> · {{ e.nom }}</span></a>{% else %}{{ e.n }}<span> · {{ e.nom }}</span>{% endif %}
+        </li>
+    {% endfor %}
+</ol>

@@ -1,0 +1,23 @@
+{# Une carte à collectionner (maquette « Jeu 3 — Nouvelle carte ! »). Variable : carte, total #}
+<article class="carte-animal type-{{ carte.type|lower }}">
+    <header>
+        <h2>{{ carte.nom }}</h2>
+        <span class="carte-pv"><small>PV</small> {{ carte.pv }}</span>
+    </header>
+    <div class="carte-vis" data-animal="{{ carte|json_encode|e('html_attr') }}"></div>
+    <p class="carte-bandeau">Type {{ carte.type }}{% if carte.gabarit %} · {{ carte.gabarit }}{% endif %}</p>
+    <dl class="carte-infos">
+        {% if carte.pays %}<div><dt>Pays</dt><dd>{{ carte.pays }}</dd></div>{% endif %}
+        {% if carte.mange %}<div><dt>Mange</dt><dd>{{ carte.mange }}</dd></div>{% endif %}
+    </dl>
+    {% if carte.pouvoir %}
+        <div class="carte-pouvoir">
+            <p><strong>{{ carte.pouvoir }}</strong><span>{{ carte.force }}</span></p>
+            {% if carte.effet %}<small>{{ carte.effet }}</small>{% endif %}
+        </div>
+    {% endif %}
+    <footer>
+        <span>{% if carte.faiblesse %}Faiblesse : {{ carte.faiblesse }}{% endif %}</span>
+        <span>{% for i in 1..carte.rarete %}★{% endfor %} N° {{ '%03d'|format(carte.numero) }}/{{ '%03d'|format(total) }}</span>
+    </footer>
+</article>

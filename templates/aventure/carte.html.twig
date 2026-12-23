@@ -1,0 +1,58 @@
+{# La carte des 4 mondes, dessinée comme une vraie carte (lac, sentiers, forêt) et tenant dans l'écran, sans défiler.
+   Chaque monde a son terrain (savane, montagne, mer, serre), sa mascotte et son chemin de 10 niveaux.
+   Au centre : Ma collection. La progression est lue par assets/jeux/progression.js (chargé par la base). #}
+{% extends 'base_explorateur.html.twig' %}
+
+{% block title %}La carte des 4 mondes{% endblock %}
+{% block main_classe %}ecran-plein{% endblock %}
+
+{% block contenu %}
+{# 10 points par monde, en % de sa zone. #}
+{% set chemins = {
+    plaine:   [[14,30],[12,52],[18,72],[32,82],[46,74],[52,56],[64,46],[76,52],[84,66],[78,84]],
+    sentiers: [[22,84],[16,66],[24,50],[38,56],[50,70],[62,60],[66,42],[78,34],[88,46],[86,66]],
+    abysses:  [[14,24],[26,18],[36,30],[30,48],[20,64],[30,80],[46,76],[56,58],[70,54],[84,40]],
+    canopee:  [[78,22],[64,18],[54,30],[64,46],[78,56],[84,74],[70,84],[56,74],[44,62],[30,70]]
+} %}
+{% set titres = {plaine: [60,16], sentiers: [72,82], abysses: [70,82], canopee: [24,22]} %}
+<div class="carte-monde" data-progression>
+    {# Le fond de la carte : prairie, lac de Longemer, forêt et sentiers qui mènent au centre. #}
+    <svg class="carte-fond" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <rect width="100" height="100" fill="#DCEBC9"/>
+        <path d="M0 0 H7 C9 20 5 35 8 50 C11 66 6 82 8 100 H0 Z" fill="#9FD3EA"/>
+        <path d="M50 50 L26 26 M50 50 L74 26 M50 50 L26 74 M50 50 L74 74" stroke="#F6E7C8" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width: 18px"/>
+        <path d="M50 50 L26 26 M50 50 L74 26 M50 50 L26 74 M50 50 L74 74" stroke="#C8692E" stroke-dasharray="2 8" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke-width: 2.5px" fill="none"/>
+    </svg>
+    <span class="carte-lac" aria-hidden="true">Lac de Longemer</span>
+    <span class="arbre a1" aria-hidden="true">🌲</span><span class="arbre a2" aria-hidden="true">🌲</span><span class="arbre a3" aria-hidden="true">🌳</span><span class="arbre a4" aria-hidden="true">🌲</span><span class="arbre a5" aria-hidden="true">🌳</span><span class="arbre a6" aria-hidden="true">🌲</span>
+
+    {% for slug in ['plaine', 'sentiers', 'abysses', 'canopee'] %}
+        {% set m = mondes|filter(x => x.slug == slug)|first %}
+        {% if m %}
+            <section class="zone zone-{{ slug }} monde-{{ slug }}" aria-labelledby="titre-{{ slug }}">
+                {{ include('aventure/_terrain.html.twig', {slug: slug}) }}
+                <svg class="zone-chemin" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <polyline points="{% for p in chemins[slug] %}{{ p[0] }},{{ p[1] }} {% endfor %}" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity=".7"/>
+                    <polyline points="{% for p in chemins[slug] %}{{ p[0] }},{{ p[1] }} {% endfor %}" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+                </svg>
+                <a class="zone-titre" id="titre-{{ slug }}" style="left: {{ titres[slug][0] }}%; top: {{ titres[slug][1] }}%" href="{{ path('aventure_monde', {slug: slug}) }}">
+                    <span class="zone-mascotte">{{ include('_mascotte.html.twig', {m: m}) }}</span>
+                    <span><strong>{{ m.etiquette|default(m.nom) }}</strong><small data-compte="{{ slug }}">0 / 10 niveaux</small></span>
+                </a>
+                {% for p in chemins[slug] %}
+                    <a class="point" style="left: {{ p[0] }}%; top: {{ p[1] }}%" href="{{ path('aventure_niveau', {slug: slug, n: loop.index}) }}"
+                       data-monde="{{ slug }}" data-niveau="{{ loop.index }}" aria-label="{{ m.etiquette|default(m.nom) }}, niveau {{ loop.index }}">{{ loop.index }}</a>
+                {% endfor %}
+            </section>
+        {% endif %}
+    {% endfor %}
+
+    <a class="centre-carte" href="{{ path('aventure_collection') }}">
+        <span class="centre-tampon" data-tampon-final aria-hidden="true">★</span>
+        <strong>Ma collection</strong>
+        <small data-cartes>0 / 4 cartes</small>
+    </a>
+    <h1 class="carte-titre">La carte des 4 mondes</h1>
+    <p class="carte-legende" aria-hidden="true"><span class="point est-fait">★</span>gagné <span class="point est-ouvert">3</span>à jouer <span class="point">7</span>fermé</p>
+</div>
+{% endblock %}

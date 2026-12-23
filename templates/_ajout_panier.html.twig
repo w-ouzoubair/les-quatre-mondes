@@ -1,0 +1,27 @@
+{# Formulaire réutilisable : produit (+ créneaux s'il en faut) -> panier.
+   Variables : produit, creneaux (optionnel), libelle (optionnel) #}
+<form method="post" action="{{ path('panier_ajouter') }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('panier') }}">
+    <input type="hidden" name="produit" value="{{ produit.id }}">
+    {% if produit.necessiteCreneau %}
+        {% if creneaux|default([]) is empty %}
+            <p class="muet">Aucun créneau disponible pour le moment.</p>
+        {% else %}
+            <fieldset class="champ" style="border:0;padding:0">
+                <legend class="muet">Choisissez une date</legend>
+                <div class="creneaux">
+                    {% for c in creneaux|slice(0, 14) %}
+                        <label>
+                            <input type="radio" name="creneau" value="{{ c.id }}" {{ not c.reservable ? 'disabled' }} required>
+                            <span>{{ c.debut|date('d/m') }} · {{ c.libelle }} · {{ c.etat }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+        {% endif %}
+    {% endif %}
+    <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+        <div><label for="q{{ produit.id }}">Quantité</label><input id="q{{ produit.id }}" type="number" name="quantite" value="1" min="1" max="20" style="width:90px"></div>
+        <button class="btn" type="submit">{{ libelle|default('Ajouter au panier') }}</button>
+    </div>
+</form>

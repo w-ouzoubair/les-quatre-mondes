@@ -1,0 +1,45 @@
+{# « Qui joue ? » : chaque enfant choisit son explorateur en arrivant. Aucun prénom ni donnée personnelle :
+   juste un animal et une couleur, et la progression reste dans ce navigateur, séparée pour chaque enfant.
+   Rempli par assets/jeux/progression.js. #}
+<div class="qui-joue" data-qui-joue hidden role="dialog" aria-modal="true" aria-labelledby="qj-titre">
+    <div class="qj-boite">
+        <section class="qj-etape" data-etape="liste">
+            <h2 id="qj-titre" class="qj-titre">Qui joue ?</h2>
+            <p class="qj-texte">Touche ton explorateur pour retrouver tes niveaux.</p>
+            <div class="qj-profils" data-liste></div>
+            <p class="qj-note">Pas de prénom, pas de compte : tout reste sur cet appareil.</p>
+            <button type="button" class="qj-lien" data-aller="gerer">Parents : gérer les explorateurs</button>
+        </section>
+
+        <section class="qj-etape" data-etape="animal" hidden>
+            <h2 class="qj-titre">Choisis ton animal</h2>
+            <div class="qj-grille" data-animaux></div>
+            <button type="button" class="btn secondaire" data-aller="liste">Retour</button>
+        </section>
+
+        <section class="qj-etape" data-etape="couleur" hidden>
+            <h2 class="qj-titre">Choisis ta couleur</h2>
+            <div class="qj-grille qj-couleurs" data-couleurs></div>
+            <p class="qj-apercu"><span class="qj-av" data-apercu-av></span><strong data-apercu-nom></strong></p>
+            <div class="qj-boutons">
+                <button type="button" class="btn secondaire" data-aller="animal">Retour</button>
+                <button type="button" class="btn btn-mission" data-creer disabled>C'est moi !</button>
+            </div>
+        </section>
+
+        <section class="qj-etape" data-etape="gerer" hidden>
+            <h2 class="qj-titre">Espace parents</h2>
+            <div data-gerer-question>
+                <p class="qj-texte">Pour gérer les explorateurs, réponds au calcul :</p>
+                <p class="qj-calcul" data-calcul></p>
+                <form class="qj-form" data-gerer-form>
+                    <input type="text" inputmode="numeric" autocomplete="off" aria-label="Réponse" data-gerer-reponse>
+                    <button type="submit" class="btn btn-mission">Valider</button>
+                </form>
+                <p class="qj-erreur" data-gerer-erreur hidden>Ce n'est pas ça, réessaie.</p>
+            </div>
+            <ul class="qj-gestion" data-gestion hidden></ul>
+            <button type="button" class="btn secondaire" data-aller="liste">Retour</button>
+        </section>
+    </div>
+</div>

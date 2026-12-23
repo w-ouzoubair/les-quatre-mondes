@@ -1,0 +1,11 @@
+{# Bandeau photo des pages adultes (ordinateur : texte sur la photo ; téléphone : photo puis texte).
+   Variables : photo (chemin depuis public/ ou assets/, ex. 'uploads/mondes/plaine-panorama.jpg'), fil, titre, intro, classe, alt #}
+<section class="bandeau {{ classe|default('') }}">
+    <div class="bandeau-photo"><img src="{{ asset(photo) }}" alt="{{ alt|default('') }}" fetchpriority="high"></div>
+    <div class="bandeau-texte">
+        {% if fil|default(null) %}<p class="fil">{{ fil|raw }}</p>{% endif %}
+        <h1 class="t-franklin-71">{{ titre }}</h1>
+        {% if intro|default(null) %}<p class="t-intro">{{ intro }}</p>{% endif %}
+        {% block actions %}{% endblock %}
+    </div>
+</section>

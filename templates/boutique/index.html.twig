@@ -1,0 +1,50 @@
+{# Boutique de souvenirs : tous les articles, filtrables par rayon, puis les pass annuels. #}
+{% extends 'base_visite.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block title %}Boutique{% endblock %}
+
+{% block contenu %}
+{{ include('_bandeau.html.twig', {photo: 'uploads/produits/gourde-toutes.jpg', fil: 'Boutique / Souvenirs', titre: 'Rapportez un souvenir', intro: 'Peluches, vêtements, gourdes et jeux pour prolonger l’aventure à la maison. Chaque achat soutient nos programmes de protection de la faune.', classe: 'bandeau-clair', alt: 'Les gourdes 4 Mondes'}) }}
+<ul class="avantages">
+    <li>{{ picto.p('retrait') }}Retrait gratuit au parc (Boutique Souvenirs)</li>
+    <li>{{ picto.p('livraison') }}Livraison éco-responsable sous 3 à 5 jours</li>
+    <li>{{ picto.p('feuille') }}Matières recyclées ou biologiques</li>
+</ul>
+
+<nav class="puces" aria-label="Rayons">
+    <a href="{{ path('boutique') }}" {{ not filtre ? 'aria-current="true"' }}>Tout</a>
+    {% for r in rayons %}<a href="{{ path('boutique', {rayon: r}) }}" {{ filtre == r ? 'aria-current="true"' }}>{{ r }}</a>{% endfor %}
+</nav>
+
+<div class="grille-produits section">
+    {% for p in articles %}
+        <a class="carte-produit" href="{{ path('boutique_produit', {id: p.id}) }}">
+            {{ include('_photo.html.twig', {dossier: 'produits', fichier: p.image, emoji: p.image ? null : '🎁', alt: p.nom}) }}
+            <p class="t-meta">{{ p.categorie|default('Souvenirs') }}</p>
+            <h2>{{ p.nom }}</h2>
+            {% if p.listeCouleurs %}<p class="pastilles" aria-label="{{ p.listeCouleurs|length }} coloris">{% for c in p.listeCouleurs %}<i style="background:{{ c.hex }}" title="{{ c.nom }}"></i>{% endfor %}</p>{% endif %}
+            <p class="prix-produit">{{ p.prix|euros }}{% if not p.enStock %} <span class="etat alerte">Épuisé</span>{% endif %}</p>
+        </a>
+    {% else %}
+        <p>Aucun article dans ce rayon pour le moment.</p>
+    {% endfor %}
+</div>
+
+{% if pass and not filtre %}
+    <section class="section bande bande-foret">
+        <p class="surtitre">Revenir toute l'année</p>
+        <h2 class="t-titre-section">Les pass annuels</h2>
+        <div class="grille-3">
+            {% for p in pass %}
+                <div class="encart">
+                    <h3>{{ p.nom }}</h3>
+                    <p class="t-petit">{{ p.description }}</p>
+                    <p class="prix-produit">{{ p.prix|euros }}</p>
+                    {% include '_ajout_panier.html.twig' with {produit: p, creneaux: [], libelle: 'Ajouter au panier'} %}
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}
+{% endblock %}

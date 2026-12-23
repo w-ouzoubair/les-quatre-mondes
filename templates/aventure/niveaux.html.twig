@@ -1,0 +1,25 @@
+{# Mes niveaux : où j'en suis dans chaque monde, et un bouton pour continuer. #}
+{% extends 'base_explorateur.html.twig' %}
+
+{% block title %}Mes niveaux{% endblock %}
+{% block main_classe %}ecran-plein{% endblock %}
+
+{% block contenu %}
+<div class="ecran-page">
+    <h1 class="em-titre page-titre">Mes niveaux</h1>
+    <ul class="lignes-mondes" role="list">
+        {% for m in mondes %}
+            <li class="ligne-monde monde-{{ m.slug }}">
+                <a class="ligne-vis" href="{{ path('aventure_monde', {slug: m.slug}) }}" aria-label="{{ m.etiquette|default(m.nom) }}">{{ include('_mascotte.html.twig', {m: m}) }}</a>
+                <div class="ligne-info">
+                    <p class="ligne-nom">{{ m.etiquette|default(m.nom) }} <small data-compte="{{ m.slug }}">0 / 10</small></p>
+                    <ol class="ligne-points" role="list" aria-hidden="true">
+                        {% for i in 1..10 %}<li data-monde="{{ m.slug }}" data-niveau="{{ i }}">{{ i }}</li>{% endfor %}
+                    </ol>
+                </div>
+                <a class="btn btn-mission ligne-btn" href="{{ path('aventure_niveau', {slug: m.slug, n: 1}) }}" data-prochain-niveau="{{ m.slug }}">Jouer</a>
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{# Maquette B4 : prix total, ce qui est inclus, conditions. Le compte est créé ici, pas avant. #}
+{% extends 'base_visite.html.twig' %}
+
+{% block title %}Récapitulatif{% endblock %}
+
+{% block contenu %}
+<p class=\"fil\">Billetterie / Paiement</p>
+<h1>Récapitulatif</h1>
+{{ include('_etapes.html.twig', {etape: 4}) }}
+<div class="grille">
+    <section class="carte">
+        <table class="liste">
+            {% for l in lignes %}
+                <tr>
+                    <td>{{ l.quantite }} × {{ l.produit.nomComplet }}{% if l.creneau %}<br><span class="muet">{{ l.creneau.debut|date('d/m/Y') }} · {{ l.creneau.libelle }}</span>{% endif %}</td>
+                    <td class="num">{{ l.sousTotal|euros }}</td>
+                </tr>
+            {% endfor %}
+            <tr><th>Total TTC</th><th class="num prix">{{ total|euros }}</th></tr>
+        </table>
+        <p class="muet">Aucuns frais de service. Billets électroniques envoyés par e-mail.</p>
+    </section>
+
+    <form method="post" action="{{ path('commande_valider') }}" class="carte">
+        <input type="hidden" name="_token" value="{{ csrf_token('valider') }}">
+        {% if app.user %}
+            <p>Commande au nom de <strong>{{ app.user.prenom }}</strong> ({{ app.user.email }}).</p>
+        {% else %}
+            <h2>Vos coordonnées</h2>
+            <p class="muet">Votre compte est créé maintenant : il vous permettra de retrouver vos billets. <a href="{{ path('app_login') }}">J'ai déjà un compte</a></p>
+            <div class="champ"><label for="prenom">Prénom</label><input id="prenom" name="prenom" required autocomplete="given-name"></div>
+            <div class="champ"><label for="email">E-mail</label><input id="email" type="email" name="email" required autocomplete="email"></div>
+            <div class="champ"><label for="mdp">Mot de passe (8 caractères minimum)</label><input id="mdp" type="password" name="motdepasse" minlength="8" required autocomplete="new-password"></div>
+        {% endif %}
+        <button class="btn" type="submit">Valider la commande · {{ total|euros }}</button>
+        <p class="muet">Les places sont bloquées dès la validation.</p>
+    </form>
+</div>
+{% endblock %}

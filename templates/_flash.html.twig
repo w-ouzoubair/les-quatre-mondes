@@ -1,0 +1,5 @@
+{% for type, messages in app.flashes %}
+    {% for message in messages %}
+        <div class="flash {{ type }}" role="status">{{ message }}</div>
+    {% endfor %}
+{% endfor %}

@@ -1,0 +1,74 @@
+{# « Dormez face aux animaux » (maquette Figma « Hôtels · Réserver un séjour », 336:2453). #}
+{% extends 'base_visite.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block title %}Séjourner{% endblock %}
+
+{% block contenu %}
+{% set depart = arrivee|date_modify('+' ~ nuits ~ ' days') %}
+{% set avecPhoto = offres|filter(o => o.produit.image)|first %}
+{{ include('_bandeau.html.twig', {photo: 'uploads/produits/' ~ (avecPhoto ? avecPhoto.produit.image : 'lodge-plaine.jpg'), fil: 'Séjourner / Lodges', titre: 'Dormez face aux animaux', intro: 'Quatre hébergements, un par monde. Petit-déjeuner et billets 2 jours inclus, pour une famille jusqu’à 4 personnes.', alt: 'Vue depuis un lodge'}) }}
+
+<form method="get" class="recherche" action="{{ path('visite_sejours') }}">
+    <label><span>{{ picto.p('calendrier') }}Arrivée</span><input type="date" name="arrivee" value="{{ arrivee|date('Y-m-d') }}" min="{{ 'today'|date('Y-m-d') }}"></label>
+    <label><span>{{ picto.p('sejour') }}Nuits</span>
+        <select name="nuits">{% for n in 1..7 %}<option value="{{ n }}" {{ n == nuits ? 'selected' }}>{{ n }} nuit{{ n > 1 ? 's' }}</option>{% endfor %}</select></label>
+    <label><span>{{ picto.p('personnes') }}Adultes</span><select name="adultes">{% for n in 1..4 %}<option {{ n == adultes ? 'selected' }}>{{ n }}</option>{% endfor %}</select></label>
+    <label><span>{{ picto.p('personnes') }}Enfants</span><select name="enfants">{% for n in 0..3 %}<option {{ n == enfants ? 'selected' }}>{{ n }}</option>{% endfor %}</select></label>
+    <button class="btn" type="submit">{{ picto.p('recherche') }}Voir les disponibilités</button>
+</form>
+<p class="t-meta">Du {{ arrivee|date_fr }} au {{ depart|date_fr }} · {{ adultes }} adulte{{ adultes > 1 ? 's' }}{% if enfants %}, {{ enfants }} enfant{{ enfants > 1 ? 's' }}{% endif %}</p>
+
+<section class="section">
+    <p class="surtitre">01 / Nos hébergements</p>
+    <h2 class="t-titre-section">4 lodges, 4 ambiances</h2>
+    <div class="lodges">
+        {% for o in offres %}
+            {% set p = o.produit %}{% set m = p.activite ? p.activite.monde : null %}
+            <article class="lodge monde-{{ m ? m.slug : 'plaine' }} {{ choisi and choisi.produit.id == p.id ? 'choisi' }}">
+                {{ include('_photo.html.twig', {dossier: 'produits', fichier: p.image, slug: m ? m.slug : 'plaine', alt: p.nom}) }}
+                <div class="corps">
+                    {% if m %}<p class="carte-picto">{{ picto.monde(m.slug) }}<span>{{ m.nom }}</span></p>{% endif %}
+                    <h3>{{ p.nom|replace({'Nuit · ': ''}) }}</h3>
+                    <p class="t-petit">{{ p.description }}</p>
+                    <div class="lodge-prix">
+                        <strong>{{ p.prix|euros }} <small>/ nuit</small></strong>
+                        {% if not o.disponible %}<span class="etat alerte">Complet · autres dates</span>
+                        {% elseif o.restant <= 2 %}<span class="etat alerte">{{ o.restant }} restant{{ o.restant > 1 ? 's' }}</span>
+                        {% else %}<span class="etat ok">Disponible</span>{% endif %}
+                    </div>
+                    {% if o.disponible %}
+                        <a class="lien-fleche" href="{{ path('visite_sejours', {arrivee: arrivee|date('Y-m-d'), nuits: nuits, adultes: adultes, enfants: enfants, lodge: p.id}) }}#votre-sejour">Choisir ce lodge</a>
+                    {% endif %}
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+</section>
+
+{% if choisi %}
+    <section class="bande bande-foret section votre-sejour" id="votre-sejour">
+        <div>
+            <p class="surtitre">02 / Votre séjour</p>
+            <h2 class="t-titre-section">{{ choisi.produit.nom|replace({'Nuit · ': ''}) }} · {{ nuits }} nuit{{ nuits > 1 ? 's' }}</h2>
+            <p>Du {{ arrivee|date_fr }} au {{ depart|date_fr }} · {{ adultes }} adulte{{ adultes > 1 ? 's' }}{% if enfants %}, {{ enfants }} enfant{{ enfants > 1 ? 's' }}{% endif %} · petit-déjeuner et billets 2 jours inclus</p>
+        </div>
+        <form method="post" action="{{ path('visite_sejours_reserver') }}" class="votre-sejour-total">
+            <input type="hidden" name="_token" value="{{ csrf_token('sejour') }}">
+            <input type="hidden" name="lodge" value="{{ choisi.produit.id }}"><input type="hidden" name="arrivee" value="{{ arrivee|date('Y-m-d') }}"><input type="hidden" name="nuits" value="{{ nuits }}">
+            <p class="t-meta">Total TTC</p>
+            <p class="total-gros">{{ (choisi.produit.prix * nuits)|euros }}</p>
+            <button class="btn btn-clair" type="submit">{{ picto.p('panier') }}Ajouter au panier</button>
+        </form>
+    </section>
+{% endif %}
+
+<section class="section">
+    <p class="surtitre">03 / Inclus dans chaque séjour</p>
+    <div class="grille-3">
+        <div class="encart"><p class="t-meta">01</p><h3>Billets 2 jours</h3><p class="t-petit">Le jour d'arrivée et le lendemain, accès aux 4 mondes.</p></div>
+        <div class="encart"><p class="t-meta">02</p><h3>Petit-déjeuner</h3><p class="t-petit">Servi au lodge, produits de la ferme des Sentiers.</p></div>
+        <div class="encart"><p class="t-meta">03</p><h3>Visite du soir</h3><p class="t-petit">Les nourrissages du soir réservés aux résidents.</p></div>
+    </div>
+</section>
+{% endblock %}

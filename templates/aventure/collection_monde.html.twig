@@ -1,0 +1,33 @@
+{# La carte de collection d'un monde : chaque niveau gagné dévoile un morceau de la photo du monde.
+   Sur le côté, les pictos des 4 mondes pour passer à une autre carte. #}
+{% extends 'base_explorateur.html.twig' %}
+
+{% block title %}Ma carte {{ monde.etiquette|default(monde.nom) }}{% endblock %}
+{% block monde_classe %}monde-{{ monde.slug }}{% endblock %}
+{% block main_classe %}ecran-plein{% endblock %}
+
+{% block contenu %}
+{% import '_picto.html.twig' as picto %}
+<div class="ecran-carte-monde">
+    <nav class="pictos-mondes" aria-label="Les autres cartes">
+        <a class="picto-monde-retour" href="{{ path('aventure_collection') }}" aria-label="Retour aux 4 mondes">←</a>
+        {% for m in mondes %}
+            <a class="onglet-monde monde-{{ m.slug }}" href="{{ path('aventure_collection_monde', {slug: m.slug}) }}"
+               {{ m.slug == monde.slug ? 'aria-current="page"' }} aria-label="{{ m.etiquette|default(m.nom) }}" data-carte-monde="{{ m.slug }}">{{ picto.monde(m.slug, '', 'enfant') }}</a>
+        {% endfor %}
+    </nav>
+    <div class="carte-collection grande monde-{{ monde.slug }}" data-carte-monde="{{ monde.slug }}">
+        <div class="puzzle" style="--photo: url('{{ asset('uploads/mondes/' ~ (monde.photo ?: monde.slug ~ '-panorama.jpg')) }}')">
+            {% for i in 1..10 %}<span class="morceau" data-morceau="{{ monde.slug }}-{{ i }}" style="--x: {{ ((i - 1) % 5) * 25 }}%; --y: {{ (i - 1) // 5 * 100 }}%"><b>{{ i }}</b></span>{% endfor %}
+        </div>
+        <div class="grande-pied">
+            <span class="carte-collection-vis">{{ include('_mascotte.html.twig', {m: monde}) }}</span>
+            <div>
+                <p class="carte-collection-nom">{{ monde.etiquette|default(monde.nom) }}</p>
+                <p class="grande-texte"><span data-compte="{{ monde.slug }}">0 / 10</span> morceaux · chaque niveau gagné dévoile un morceau</p>
+            </div>
+            <a class="btn btn-mission" href="{{ path('aventure_niveau', {slug: monde.slug, n: 1}) }}" data-prochain-niveau="{{ monde.slug }}">Jouer</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

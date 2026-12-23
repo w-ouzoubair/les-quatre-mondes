@@ -1,0 +1,71 @@
+{# « Les 4 mondes · Préparer votre visite » (maquette Figma 317:4275). #}
+{% extends 'base_visite.html.twig' %}
+{% import '_picto.html.twig' as picto %}
+
+{% block title %}Les 4 mondes{% endblock %}
+
+{% block contenu %}
+<section class="heros">
+    <div>
+        <p class="fil">Parc animalier / Vosges</p>
+        <h1 class="t-franklin-71">Une journée au cœur du vivant</h1>
+    </div>
+    <div class="heros-texte">
+        <p class="t-intro">Quatre mondes, des centaines d'espèces et des lodges face aux animaux. Organisez votre visite ou votre séjour en quelques clics.</p>
+        <a class="btn" href="{{ path('visite_billets') }}">{{ picto.p('billet') }}Réserver ma visite</a>
+    </div>
+    <div class="heros-photos">
+        {# Photos de la maquette (« La savane », « La ferme des montagnes ») livrées dans assets/images. #}
+        <div class="photo grande"><img src="{{ asset('images/visite-heros.jpg') }}" alt="Girafes et zèbres dans la grande plaine"></div>
+        <div class="photo petite"><img src="{{ asset('images/visite-heros-2.jpg') }}" alt="La ferme des montagnes"></div>
+    </div>
+</section>
+
+<section class="section" id="plan">
+    <p class="surtitre">01 / Les univers</p>
+    <h2 class="t-titre-section">Quatre mondes à parcourir</h2>
+    <div class="grille-4">
+        {% for m in mondes %}
+            <a class="carte-photo monde-{{ m.slug }}" href="{{ path('visite_monde', {slug: m.slug}) }}">
+                {{ include('_photo.html.twig', {dossier: 'mondes', fichier: m.photoCarte ?: m.photo, slug: m.slug, alt: m.titreVisite}) }}
+                <div class="corps">
+                    <p class="carte-picto">{{ picto.monde(m.slug) }}<span>Monde 0{{ loop.index }}</span></p>
+                    <h3>{{ m.titreVisite }}</h3>
+                    <p class="t-petit">{{ m.accroche|default(m.texteVisite)|court(90) }}</p>
+                    <span class="lien-fleche">Découvrir</span>
+                </div>
+            </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="section bande bande-foret">
+    <p class="surtitre">02 / Organiser votre journée</p>
+    <h2 class="t-titre-section">Préparez votre visite</h2>
+    <div class="grille-3">
+        <a class="encart encart-lien" href="{{ path('visite_billets') }}">
+            <p class="t-meta">01</p><h3>Billets dès {{ prixAdulte ? (prixAdulte / 100)|round ~ ' €' : '' }}</h3>
+            <p class="t-petit">Tarif réduit enfant, pass famille et abonnement annuel.</p><span class="lien-fleche">Réserver votre billet</span>
+        </a>
+        <a class="encart encart-lien" href="{{ path('visite_activites') }}">
+            <p class="t-meta">02</p><h3>Programme du jour</h3>
+            <p class="t-petit">Nourrissages, rencontres soigneurs et ateliers.</p><span class="lien-fleche">Consulter le programme</span>
+        </a>
+        <a class="encart encart-lien" href="{{ path('animaux') }}">
+            <p class="t-meta">03</p><h3>Nos animaux</h3>
+            <p class="t-petit">Toutes les espèces des quatre mondes, pour petits et grands.</p><span class="lien-fleche">Voir les animaux</span>
+        </a>
+    </div>
+</section>
+
+<section class="section deux-moities">
+    {{ include('_photo.html.twig', {dossier: 'produits', fichier: lodge ? lodge.image : null, slug: 'plaine', classe: 'monde-plaine', alt: 'Lodge face aux animaux'}) }}
+    <div>
+        <p class="surtitre">03 / Prolonger la visite</p>
+        <h2 class="t-titre-section">Dormez face aux animaux</h2>
+        <p>Nos lodges en bois ouvrent sur les enclos : petit-déjeuner avec vue sur les girafes, soirée au calme de la forêt vosgienne.</p>
+        <a class="btn" href="{{ path('visite_sejours') }}">{{ picto.p('sejour') }}Voir les lodges</a>
+    </div>
+</section>
+{{ include('_cta_mobile.html.twig') }}
+{% endblock %}

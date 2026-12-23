@@ -1,0 +1,11 @@
+<div style="font-family:Arial,sans-serif;color:#1F3D2B;max-width:560px">
+    <h1 style="font-size:22px">Merci {{ commande.client.prenom }}, votre commande est confirmée.</h1>
+    <p>Commande <strong>{{ commande.numero }}</strong></p>
+    <ul>
+        {% for l in commande.lignes %}
+            <li>{{ l.quantite }} × {{ l.produit.nomComplet }}{% if l.creneau %} · {{ l.creneau.debut|date('d/m/Y H\\hi') }}{% endif %} · {{ l.sousTotal|euros }}</li>
+        {% endfor %}
+    </ul>
+    <p><strong>Total : {{ commande.total|euros }}</strong></p>
+    <p>Présentez ce numéro à l'entrée du parc. À très bientôt aux Quatre Mondes, Xonrupt-Longemer.</p>
+</div>

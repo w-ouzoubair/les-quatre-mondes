@@ -1,0 +1,40 @@
+{# Jeu 3 · Nouvelle carte ! Page ouverte par le QR code caché près de l'enclos. #}
+{% extends 'jeux/_base.html.twig' %}
+
+{% block title %}Nouvelle carte : {{ carte.nom }}{% endblock %}
+{% block theme %}theme-carte type-{{ carte.type|lower }}{% endblock %}
+{% block retour %}{{ path('jeux_album') }}{% endblock %}
+{% block titre_jeu %}<span class="js-titre-carte">Nouvelle carte !</span>{% endblock %}
+
+{% block jeu %}
+<div class="carte-apparition">
+    {% include 'jeux/_carte.html.twig' with {carte: carte, total: total} %}
+</div>
+<div class="carte-actions">
+    <button type="button" class="jeu-rond js-lire" aria-label="Écouter l'histoire de {{ carte.nom }}">🔊</button>
+    <button type="button" class="jeu-gros-bouton blanc js-ajouter">Ajouter à mon album</button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="application/json" id="carte">{{ carte|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>
+<script>
+{% verbatim %}
+(() => {
+  const c = Q4M.donnees('carte');
+  document.querySelectorAll('.carte-vis').forEach(el => el.innerHTML = Q4M.visuel(JSON.parse(el.dataset.animal)));
+  const bouton = document.querySelector('.js-ajouter');
+  const dejaLa = Q4M.lire().cartes.includes(c.code);
+  if (dejaLa) {
+    document.querySelector('.js-titre-carte').textContent = 'Déjà dans ton album';
+    bouton.textContent = 'Voir mon album';
+  }
+  bouton.addEventListener('click', () => {
+    if (Q4M.retenir('cartes', c.code)) Q4M.ajouterEtoiles(10);
+    location.href = document.querySelector('.jeu-retour').href + '?nouvelle=' + encodeURIComponent(c.code);
+  });
+  document.querySelector('.js-lire').addEventListener('click', () => Q4M.parler(`${c.nom}. ${c.histoire || ''}`));
+})();
+{% endverbatim %}
+</script>
+{% endblock %}

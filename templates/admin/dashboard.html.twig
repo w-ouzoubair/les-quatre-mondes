@@ -1,0 +1,70 @@
+{# BO1 · Tableau de bord du jour (maquette Figma « Axe 4 — Parcours UX/UI »). #}
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Tableau de bord{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block main %}
+<div class="q4m">
+    <header class="q4m-entete">
+        <div>
+            <h1 class="q4m-titre">Bonjour {{ app.user.prenom|default('') }}</h1>
+            <p class="q4m-muet">{{ dateLongue }} · le parc est ouvert de 9 h 30 à 18 h</p>
+        </div>
+        <div class="q4m-actions">
+            <a class="q4m-btn q4m-btn-contour" href="{{ path('admin_calendrier') }}">Voir le calendrier</a>
+            <a class="q4m-btn" href="{{ path('admin_creneaux_recurrents') }}">+ Nouveaux créneaux</a>
+        </div>
+    </header>
+
+    <section class="q4m-chiffres" aria-label="Chiffres du jour">
+        <div class="q4m-carte q4m-chiffre"><strong>{{ billetsVendus }}</strong><span>billets vendus aujourd'hui</span><small>payés depuis minuit</small></div>
+        <div class="q4m-carte q4m-chiffre"><strong>{{ visiteursAttendus }}</strong><span>visiteurs attendus</span><small>entrées réservées pour aujourd'hui</small></div>
+        <div class="q4m-carte q4m-chiffre"><strong>{{ aTraiter|length }}</strong><span>commande{{ aTraiter|length > 1 ? 's' }} à traiter</span><small>en attente de paiement</small></div>
+        <div class="q4m-carte q4m-chiffre"><strong>{{ presquePleins|length }}</strong><span>créneau{{ presquePleins|length > 1 ? 'x' }} presque plein{{ presquePleins|length > 1 ? 's' }}</span><small>plus de 85 % des places prises</small></div>
+    </section>
+
+    <div class="q4m-deux-colonnes">
+        <section class="q4m-carte">
+            <h2 class="q4m-h2">Créneaux presque pleins aujourd'hui</h2>
+            {% for p in presquePleins %}
+                {% set c = p.creneau %}
+                <div class="q4m-jauge">
+                    <div class="q4m-jauge-ligne">
+                        <strong>{{ c.activite.nom }} · {{ c.debut|date('G \\h i')|replace({' 00': ''}) }}</strong>
+                        <span>{{ c.placesReservees }} / {{ c.capacite }} places{% if c.maxEnfants is not null %} · {{ c.enfantsReserves }}/{{ c.maxEnfants }} enfants{% endif %}</span>
+                    </div>
+                    <div class="q4m-barre" role="progressbar" aria-valuenow="{{ p.pourcent }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ p.pourcent }} % des places prises">
+                        <div style="width: {{ p.pourcent }}%"></div>
+                    </div>
+                    <a class="q4m-lien" href="{{ p.modifier }}">Ajouter des places →</a>
+                </div>
+            {% else %}
+                <p class="q4m-muet">Aucun créneau à plus de 85 % aujourd'hui.</p>
+            {% endfor %}
+        </section>
+
+        <section class="q4m-carte">
+            <h2 class="q4m-h2">Commandes à traiter</h2>
+            {% if aTraiter is empty %}
+                <p class="q4m-muet">Rien à traiter pour le moment.</p>
+            {% else %}
+                <table class="q4m-table">
+                    <thead><tr><th>N°</th><th>Client</th><th>Objet</th><th class="q4m-num">Montant</th></tr></thead>
+                    <tbody>
+                    {% for t in aTraiter %}
+                        <tr>
+                            <td><a href="{{ t.voir }}">{{ t.commande.numero }}</a></td>
+                            <td>{{ t.commande.client.prenom }}</td>
+                            <td>{{ t.objet }}{% if t.commande.lignes|length > 1 %} <span class="q4m-muet">+ {{ t.commande.lignes|length - 1 }}</span>{% endif %}</td>
+                            <td class="q4m-num">{{ t.commande.total|euros }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+            <a class="q4m-lien" href="{{ urlCommandes }}">Toutes les commandes →</a>
+        </section>
+    </div>
+</div>
+{% endblock %}
