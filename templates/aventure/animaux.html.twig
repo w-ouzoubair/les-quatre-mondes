@@ -23,7 +23,7 @@
                 {% for a in animaux %}
                     <button type="button" class="carrousel-diapo" data-diapo="{{ loop.index0 }}" aria-roledescription="diapositive"
                             aria-label="{{ a.nom }} : touche pour l'écouter" data-nom="{{ a.nom }}" data-son="{{ a.son ? asset(a.son|trim('/', 'left')) }}" data-cri="{{ a.cri }}">
-                        {% if a.photo %}<img src="{{ asset(a.photo|trim('/', 'left')) }}" alt="" draggable="false" loading="{{ loop.index0 < 2 ? 'eager' : 'lazy' }}">
+                        {% if a.photo %}{% set src = asset(a.photo|trim('/', 'left')) %}<span class="diapo-flou" style="background-image: url('{{ src }}')" aria-hidden="true"></span><img src="{{ src }}" alt="" draggable="false" loading="{{ loop.index0 < 2 ? 'eager' : 'lazy' }}">
                         {% else %}<span class="carrousel-emoji">{{ a.emoji }}</span>{% endif %}
                     </button>
                 {% else %}

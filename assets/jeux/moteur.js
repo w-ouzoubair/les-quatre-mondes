@@ -261,7 +261,10 @@
                 const tour = () => {
                     if (m >= manches) return fin();
                     const [nom, emoji, k] = tirage[m % tirage.length];
-                    $('.mer-emoji', bete).textContent = emoji;
+                    // si l'animal a une photo dans l'admin (même nom), on montre la photo plutôt que l'émoji
+                    const sans = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+                    const fiche = tous.find((a) => a.photo && (sans(a.nom) === sans(nom) || sans(a.nom).startsWith(sans(nom).split(' ')[0])));
+                    $('.mer-emoji', bete).innerHTML = fiche ? `<img src="${esc(fiche.photo)}" alt="">` : esc(emoji);
                     $('.mer-emoji', bete).style.filter = `blur(${flou}px)${ombre ? ' brightness(0)' : ''}`;
                     $('strong', bete).textContent = N >= 3 ? 'Qui suis-je ?' : nom;
                     bete.dataset.k = k; bete.dataset.nom = nom; bete.getAnimations().forEach((an) => an.cancel());

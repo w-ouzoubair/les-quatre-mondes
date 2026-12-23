@@ -1517,3 +1517,8 @@ body.qj-ouvert .fond-anime { display: none; }
 @media (max-width: 1023px) { .onglets-enfant { grid-template-columns: repeat(6, minmax(0, 1fr)); } .onglets-enfant a span { font-size: 10px; } }
 .ecran-sons { grid-template-columns: auto minmax(0, 1fr); } .ecran-sons .carrousel { min-width: 0; }
 @media (max-width: 767px) { .ecran-sons { grid-template-columns: minmax(0, 1fr); } .ecran-sons .pictos-mondes { justify-content: center; } }
+.mer-emoji img { display: block; width: clamp(80px, 17vmin, 150px); aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
+/* Photo entière au centre (jamais trop étirée), même photo floutée derrière pour remplir le cadre */
+.carrousel-diapo { position: relative; }
+.diapo-flou { position: absolute; inset: -30px; background: center / cover no-repeat; filter: blur(24px) brightness(.7) saturate(1.2); }
+.carrousel-diapo img { position: relative; object-fit: contain; max-width: min(100%, 1200px); }
